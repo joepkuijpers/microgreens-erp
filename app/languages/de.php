@@ -1508,4 +1508,5 @@ return [
 'b30_target'                      => 'Ziel',
 'b30_limit'                       => 'Grenze',
 'b30_module'                      => 'Modul',
+'b14_water_title' => 'Wasser & Bewässerung',
 ];

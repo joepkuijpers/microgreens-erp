@@ -1562,4 +1562,5 @@ return [
 'b30_target'                      => 'Objectif',
 'b30_limit'                       => 'Limite',
 'b30_module'                      => 'Module',
+'b14_water_title' => 'Eau & Irrigation',
 ];
