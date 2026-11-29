@@ -11,6 +11,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_GET["action"])) {
     $db = null;
     try {
         $db = new PDO("sqlite:$dbPath");
+
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('module_b08');
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
         $db->beginTransaction();
@@ -52,13 +55,13 @@ if (isset($_GET["action"]) && $_GET["action"] === "list_harvested") {
     exit;
 }
 ?>
-<!DOCTYPE html>
-<html lang="nl">
-<head>
-<meta charset="UTF-8"><title>B08 Vriesdrogen</title>
+
+
+
+
 <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-50 p-6">
+
+
 <div class="max-w-4xl mx-auto bg-white p-6 rounded shadow">
 <h1 class="text-2xl font-bold text-blue-700 mb-4">B08: Vriesdrogen</h1>
 <div id="list" class="mb-4 space-y-2"><p>Laden...</p></div>
@@ -101,5 +104,5 @@ async function sub(e){
 }
 loadBatches();
 </script>
-</body>
-</html>
+
+<?php require_once __DIR__ . '/app/includes/footer.php'; ?>

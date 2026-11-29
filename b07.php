@@ -3,6 +3,9 @@ $dbPath = __DIR__ . '/database/MicrogreensERP_Live.sqlite';
 if (!file_exists($dbPath)) { http_response_code(500); echo json_encode(['error' => 'DB niet gevonden']); exit; }
 try {
     $db = new PDO("sqlite:$dbPath");
+
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('module_b07');
     $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $db->exec("PRAGMA foreign_keys = ON");
 } catch (PDOException $e) {
@@ -35,13 +38,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['action'])) {
     exit;
 }
 ?>
-<!DOCTYPE html>
-<html lang="nl">
-<head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>B07: Oogst</title><script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-50 text-gray-800">
+
+
+
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+
+
 <div class="max-w-4xl mx-auto p-6">
     <h1 class="text-2xl font-bold text-green-700 mb-4">B07: Oogst Registratie</h1>
     <div class="bg-white p-6 rounded-lg shadow mb-6">
@@ -94,5 +97,5 @@ async function submitHarvest(e) {
 }
 loadReadiness();
 </script>
-</body>
-</html>
+
+<?php require_once __DIR__ . '/app/includes/footer.php'; ?>

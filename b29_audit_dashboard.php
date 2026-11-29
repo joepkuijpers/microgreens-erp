@@ -8,6 +8,9 @@ if (!file_exists($dbPath)) {
 
 try {
     $db = new PDO('sqlite:' . $dbPath);
+
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('module_b29_audit_dashboard');
     $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 } catch (PDOException $e) {
     die("Database fout: " . $e->getMessage());
@@ -39,11 +42,11 @@ foreach ($modules as $mod) {
     }
 }
 ?>
-<!DOCTYPE html>
-<html lang="nl">
-<head>
-    <meta charset="UTF-8">
-    <title>B29 - Efficiency Audit</title>
+
+
+
+    
+    
     <style>
         body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
         .container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); max-width: 800px; margin: 0 auto; }
@@ -56,8 +59,8 @@ foreach ($modules as $mod) {
         a { text-decoration: none; color: #007bff; font-weight: bold; }
         .error { color: red; font-size: 0.9em; }
     </style>
-</head>
-<body>
+
+
     <div class="container">
         <h1>🕒 Efficiency Audit (3–5% Regel)</h1>
         <p>Doel: Gemiddelde registratietijd ≤ 5 seconden per actie.</p>
@@ -91,5 +94,5 @@ foreach ($modules as $mod) {
         <br>
         <a href="dashboard.php">← Terug naar Dashboard</a>
     </div>
-</body>
-</html>
+
+<?php require_once __DIR__ . '/app/includes/footer.php'; ?>

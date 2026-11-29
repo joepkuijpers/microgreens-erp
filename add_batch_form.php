@@ -4,19 +4,22 @@ auth_require_login();
 include 'app/db_connect.php';
 require_once __DIR__ . '/app/includes/language.php';
 
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('module_add_batch_form');
+
 // Ophalen van actieve leveranciers
-$suppliersStmt = $db->query("SELECT id, name FROM suppliers WHERE is_active = 1 ORDER BY name ASC");
+$suppliersStmt = $db->query("SELECT id, name FROM suppliers ORDER BY name ASC");
 $suppliers = $suppliersStmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Ophalen van bestaande artikelen ter ondersteuning van autocomplete/selectie
-$inventoryStmt = $db->query("SELECT id, item_name, supplier_id, category, unit, unit_cost FROM inventory WHERE is_active = 1 ORDER BY item_name ASC");
+$inventoryStmt = $db->query("SELECT id, item_name, supplier_id, category, unit, unit_cost FROM inventory ORDER BY item_name ASC");
 $existingItems = $inventoryStmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
-<!DOCTYPE html>
-<html lang="nl">
-<head>
-    <meta charset="UTF-8">
-    <title><?= __('add_inventory_item') ?></title>
+
+
+
+    
+    
     <style>
         body { font-family: Arial, sans-serif; margin: 20px; }
         .form-group { margin-bottom: 15px; }
@@ -26,8 +29,8 @@ $existingItems = $inventoryStmt->fetchAll(PDO::FETCH_ASSOC);
         .btn:hover { background-color: #218838; }
         .info-box { background-color: #e9ecef; padding: 10px; max-width: 400px; margin-bottom: 15px; border-left: 4px solid #17a2b8; }
     </style>
-</head>
-<body>
+
+
 
 <h2><?= __('add_inventory_item') ?></h2>
 
@@ -129,5 +132,4 @@ function autofillExistingItem(itemId) {
 }
 </script>
 
-</body>
-</html>
+<?php require_once __DIR__ . '/app/includes/footer.php'; ?>

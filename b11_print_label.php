@@ -11,6 +11,9 @@ $dbPath = __DIR__ . '/../database/MicrogreensERP_Live.sqlite';
 if (!file_exists($dbPath)) { die("DB niet gevonden"); }
 try {
     $pdo = new PDO("sqlite:" . $dbPath);
+
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('module_b11_print_label');
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 } catch (PDOException $e) { die("DB Fout: " . $e->getMessage()); }
 
@@ -47,11 +50,11 @@ if ($data) {
     $qr_content = "BATCH:{$data['batch_code']}\nPRODUCT:{$data['crop_type']}\nWEIGHT:{$data['total_weight_g']}g\nTHT:{$data['best_before_date']}\nORGANIC:{$data['organic_status_snapshot']}";
 }
 ?>
-<!DOCTYPE html>
-<html lang="nl">
-<head>
-    <meta charset="UTF-8">
-    <title>Print Label - <?= htmlspecialchars($label_code) ?></title>
+
+
+
+    
+    
     <style>
         body { font-family: 'Arial', sans-serif; background: #eee; padding: 20px; }
         .no-print { margin-bottom: 20px; background: #fff; padding: 15px; border-radius: 5px; }
@@ -100,8 +103,8 @@ if ($data) {
             .label-container { border: 1px solid #000; margin: 0; page-break-inside: avoid; }
         }
     </style>
-</head>
-<body>
+
+
 
 <div class="no-print">
     <h2>🖨️ Label Preview</h2>
@@ -160,5 +163,4 @@ if ($data) {
 </div>
 <?php endif; ?>
 
-</body>
-</html>
+<?php require_once __DIR__ . '/app/includes/footer.php'; ?>

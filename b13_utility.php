@@ -6,6 +6,9 @@ session_start();
 $DB_PATH = __DIR__ . '/database/MicrogreensERP_Live.sqlite';
 $db = new SQLite3($DB_PATH);
 
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('module_b13_utility');
+
 // Taal
 if (isset($_GET['lang'])) $_SESSION['lang'] = $_GET['lang'];
 $lang = $_SESSION['lang'] ?? 'nl';
@@ -56,12 +59,12 @@ $meters = [];
 $res = $db->query("SELECT id, meter_type, location, unit FROM meters ORDER BY meter_type");
 while($row = $res->fetchArray(SQLITE3_ASSOC)) { $meters[] = $row; }
 ?>
-<!DOCTYPE html>
-<html lang="<?= $lang ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $t['title'] ?></title>
+
+">
+
+    
+    
+    
     <style>
         body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4f6f8;margin:0;padding:20px;}
         .container{max-width:600px;margin:0 auto;background:#fff;padding:30px;border-radius:10px;box-shadow:0 4px 15px rgba(0,0,0,0.1);}
@@ -78,8 +81,8 @@ while($row = $res->fetchArray(SQLITE3_ASSOC)) { $meters[] = $row; }
         .back:hover{color:#8b5cf6;}
         .hint{font-size:0.85rem;color:#888;margin-top:5px;}
     </style>
-</head>
-<body>
+
+
 <div class="container">
     <a href="dashboard_full.php" class="back">← <?= $t['back'] ?></a>
     <h2 style="color:#8b5cf6;"><?= $t['title'] ?></h2>
@@ -157,5 +160,5 @@ while($row = $res->fetchArray(SQLITE3_ASSOC)) { $meters[] = $row; }
     // Initieel aanroepen voor zekerheid
     window.onload = function() { updateForm(); };
 </script>
-</body>
-</html>
+
+<?php require_once __DIR__ . '/app/includes/footer.php'; ?>

@@ -5,7 +5,7 @@ ini_set('log_errors', 1);
 session_start();
 
 $DB_PATH = __DIR__ . '/database/MicrogreensERP_Live.sqlite';
-$db = new SQLite3($DB_PATH);
+$sdb = new SQLite3($DB_PATH);
 
 // Actor uit auth (B17), fallback op sessie
 $actor = $_SESSION['user_name'] ?? 'Joep';
@@ -26,14 +26,14 @@ $ph_min = 5.5; $ph_max = 6.5; $ec_max = 1.5;
 
 // Racklijst voor dropdowns (naam = waarde, consistent met production_batches.rack_id)
 $racks = [];
-$res = $db->query("SELECT name FROM racks ORDER BY name");
+$res = $sdb->query("SELECT name FROM racks ORDER BY name");
 while ($row = $res->fetchArray(SQLITE3_ASSOC)) { $racks[] = $row['name']; }
 
 // Batch-afleiding: rack + tijdstip -> production_batches (B03-brug)
-function derive_batch($db, $rack_id, $log_date, $log_time) {
+function derive_batch($sdb, $rack_id, $log_date, $log_time) {
     if (empty($rack_id)) return ['code'=>'', 'multi'=>false];
     $ts = trim($log_date . ' ' . $log_time);
-    $stmt = $db->prepare(
+    $stmt = $sdb->prepare(
         "SELECT pb.batch_code FROM production_batches pb
          WHERE pb.rack_id = :rack
            AND :ts BETWEEN pb.started_at AND COALESCE(pb.completed_at, datetime('now','localtime'))
@@ -51,7 +51,7 @@ function derive_batch($db, $rack_id, $log_date, $log_time) {
 // --- VERWERKEN FORMULIER ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($_POST['type'] === 'water') {
-        $stmt = $db->prepare("INSERT INTO water_measurements
+        $stmt = $sdb->prepare("INSERT INTO water_measurements
             (log_date,log_time,source_type,ph_value,ec_value,temperature,operator_name,notes,rack_id)
             VALUES (:d,time('now','localtime'),:s,:p,:e,:t,:o,:n,:r)");
         $stmt->bindValue(':d', $_POST['date'], SQLITE3_TEXT);
@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($stmt->execute()) { $msg = "<div class='alert alert-success'>".$t['ok']."</div>"; }
         else { $msg = "<div class='alert alert-danger'>Fout bij opslaan.</div>"; }
     } elseif ($_POST['type'] === 'irrigation') {
-        $stmt = $db->prepare("INSERT INTO irrigation_logs
+        $stmt = $sdb->prepare("INSERT INTO irrigation_logs
             (log_date,log_time,zone_name,duration_min,volume_liters,operator_name,notes,rack_id)
             VALUES (:d,time('now','localtime'),:z,:dur,:v,:o,:n,:r)");
         $stmt->bindValue(':d', $_POST['date'], SQLITE3_TEXT);
@@ -173,12 +173,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <thead><tr><th>Datum</th><th>Tijd</th><th>Rack</th><th>Batch</th><th>Bron</th><th>pH</th><th>EC</th><th>Temp</th><th>Uitvoerder</th><th>Status</th></tr></thead>
                 <tbody>
                 <?php
-                $res = $db->query("SELECT id,log_date,log_time,source_type,ph_value,ec_value,temperature,operator_name,rack_id FROM water_measurements ORDER BY log_date DESC, log_time DESC LIMIT 20");
+                $res = $sdb->query("SELECT id,log_date,log_time,source_type,ph_value,ec_value,temperature,operator_name,rack_id FROM water_measurements ORDER BY log_date DESC, log_time DESC LIMIT 20");
                 while ($r = $res->fetchArray(SQLITE3_ASSOC)) {
                     $status = 'status-ok';
                     if (!is_null($r['ph_value']) && ($r['ph_value'] < $ph_min || $r['ph_value'] > $ph_max)) $status = 'status-warn';
                     if (!is_null($r['ec_value']) && $r['ec_value'] > $ec_max) $status = 'status-err';
-                    $b = derive_batch($db, $r['rack_id'], $r['log_date'], $r['log_time']);
+                    $b = derive_batch($sdb, $r['rack_id'], $r['log_date'], $r['log_time']);
                     $batchHtml = $b['code'] === ''
                         ? '<span class="text-muted">—</span>'
                         : htmlspecialchars($b['code']) . ($b['multi'] ? ' <span title="meerdere mogelijk">⚠️</span>' : '');
@@ -260,9 +260,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <thead><tr><th>Datum</th><th>Tijd</th><th>Rack</th><th>Batch</th><th>Zone</th><th>Duur</th><th>Volume</th><th>Uitvoerder</th></tr></thead>
                 <tbody>
                 <?php
-                $res = $db->query("SELECT id,log_date,log_time,zone_name,duration_min,volume_liters,operator_name,rack_id FROM irrigation_logs ORDER BY log_date DESC, log_time DESC LIMIT 20");
+                $res = $sdb->query("SELECT id,log_date,log_time,zone_name,duration_min,volume_liters,operator_name,rack_id FROM irrigation_logs ORDER BY log_date DESC, log_time DESC LIMIT 20");
                 while ($r = $res->fetchArray(SQLITE3_ASSOC)) {
-                    $b = derive_batch($db, $r['rack_id'], $r['log_date'], $r['log_time']);
+                    $b = derive_batch($sdb, $r['rack_id'], $r['log_date'], $r['log_time']);
                     $batchHtml = $b['code'] === ''
                         ? '<span class="text-muted">—</span>'
                         : htmlspecialchars($b['code']) . ($b['multi'] ? ' <span title="meerdere mogelijk">⚠️</span>' : '');

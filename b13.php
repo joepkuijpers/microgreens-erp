@@ -5,6 +5,9 @@ session_start();
 $DB_PATH = __DIR__ . '/database/MicrogreensERP_Live.sqlite';
 $db = new SQLite3($DB_PATH);
 
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('module_b13');
+
 if (isset($_GET['lang'])) $_SESSION['lang'] = $_GET['lang'];
 $lang = $_SESSION['lang'] ?? 'nl';
 $T = [
@@ -84,10 +87,10 @@ $totalCost = 0;
 $res = $db->query("SELECT l.reading_value, r.price_per_unit FROM utility_logs l JOIN utility_rates r ON l.utility_type = r.meter_type WHERE l.log_date LIKE '$currentMonth%'");
 while($row = $res->fetchArray(SQLITE3_ASSOC)) { $totalCost += ($row['reading_value'] * $row['price_per_unit']); }
 ?>
-<!DOCTYPE html>
-<html lang="<?= $lang ?>">
-<head>
-<meta charset="UTF-8"><title><?= $t['title'] ?></title>
+
+">
+
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
     body{font-family:sans-serif;background:#f4f6f8;margin:0;padding:20px;color:#333;}
@@ -107,8 +110,8 @@ while($row = $res->fetchArray(SQLITE3_ASSOC)) { $totalCost += ($row['reading_val
     .alert.warning{background:#fff3cd;color:#856404;border:1px solid #ffeeba;}
     .back{display:block;margin-top:20px;text-align:center;color:#666;text-decoration:none;}
 </style>
-</head>
-<body>
+
+
 <div class="container">
     <a href="dashboard_full.php" class="back">← <?= $t['back'] ?></a>
     <h2><?= $t['title'] ?></h2>
@@ -184,5 +187,5 @@ window.onload = function(){
     });
 };
 </script>
-</body>
-</html>
+
+<?php require_once __DIR__ . '/app/includes/footer.php'; ?>

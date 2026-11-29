@@ -22,7 +22,7 @@ if ($temperature === null || $humidity === null) {
 }
 
 try {
-    $pdo = new PDO("sqlite:" . $db_path);
+    $pdo = new PDO("sqlite:" . $dbPath);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
     $stmt = $pdo->prepare("INSERT INTO haccp_climate_logs (log_time, location, temperature, humidity, logged_by) VALUES (DATETIME('now', 'localtime'), ?, ?, ?, 'IoT Sensor')");

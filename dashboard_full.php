@@ -28,6 +28,9 @@ $t = $T[$lang];
 
 $db = new SQLite3($DB_PATH);
 
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('module_dashboard_full');
+
 // --- WATCHDOG LOGIC (B28) ---
 $wd_alerts = [];
 $wd_status = 'ok';
@@ -108,11 +111,11 @@ if($r) {
 
 $db->close();
 ?>
-<!DOCTYPE html>
-<html lang="<?= $lang ?>">
-<head>
-<meta charset="UTF-8">
-<title><?= $t['t'] ?></title>
+
+">
+
+
+
 <style>
 body{font-family:sans-serif;margin:0;background:#f4f6f8;color:#333;}
 header{background:#fff;border-bottom:1px solid #ddd;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;}
@@ -137,9 +140,9 @@ h1{margin:0;font-size:18px;}
 ul{margin:5px 0;padding-left:20px;}
 li{margin-bottom:5px;}
 </style>
-</head>
-<body>
-<header>
+
+
+
     <h1>[DASHBOARD] <?= $t['t'] ?></h1>
     <div class="right">
         <div class="wd">
@@ -158,7 +161,7 @@ li{margin-bottom:5px;}
         </div>
         <a href="?lang=<?= $next ?>" class="lang"><?= strtoupper($next) ?></a>
     </div>
-</header>
+
 
 <div class="container">
     <div class="grid">
@@ -211,5 +214,5 @@ li{margin-bottom:5px;}
         <?php endif; ?>
     </div>
 </div>
-</body>
-</html>
+
+<?php require_once __DIR__ . '/app/includes/footer.php'; ?>

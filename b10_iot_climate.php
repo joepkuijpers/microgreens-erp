@@ -10,6 +10,9 @@ $dbPath = __DIR__ . '/../database/MicrogreensERP_Live.sqlite';
 if (!file_exists($dbPath)) { die("DB niet gevonden"); }
 try {
     $pdo = new PDO("sqlite:" . $dbPath);
+
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('module_b10_iot_climate');
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 } catch (PDOException $e) { die("DB Fout: " . $e->getMessage()); }
 
@@ -65,11 +68,11 @@ try {
 
 $locations = ['RACK-A', 'RACK-B', 'RACK-C', 'KAS-1'];
 ?>
-<!DOCTYPE html>
-<html lang="nl">
-<head>
-    <meta charset="UTF-8">
-    <title>B10 IoT Sensor Sync</title>
+
+
+
+    
+    
     <style>
         body { font-family: sans-serif; margin: 2rem; background: #f4f4f4; }
         .container { max-width: 1000px; margin: 0 auto; background: #fff; padding: 2rem; border-radius: 8px; }
@@ -90,8 +93,8 @@ $locations = ['RACK-A', 'RACK-B', 'RACK-C', 'KAS-1'];
         button { background: #0056b3; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 4px; cursor: pointer; }
         button.sim { background: #28a745; }
     </style>
-</head>
-<body>
+
+
 <div class="container">
     <h1>📡 B10: IoT Sensor Sync & Monitoring</h1>
     <?php if (!empty($errors)): ?>
@@ -154,5 +157,5 @@ $locations = ['RACK-A', 'RACK-B', 'RACK-C', 'KAS-1'];
         </tbody>
     </table>
 </div>
-</body>
-</html>
+
+<?php require_once __DIR__ . '/app/includes/footer.php'; ?>

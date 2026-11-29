@@ -1,6 +1,9 @@
 <?php
 require_once __DIR__ . '/app/includes/auth.php';
 auth_require_login();
+
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('module_add_batch_material_form');
 include 'app/db_connect.php';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
@@ -50,4 +53,6 @@ Hoeveel gebruikt:<br>
 </form>
 
 <br>
-<a href="index.php">Menu</a>
+
+
+<?php require_once __DIR__ . '/app/includes/footer.php'; ?>

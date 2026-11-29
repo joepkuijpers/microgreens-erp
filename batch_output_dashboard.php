@@ -1,6 +1,9 @@
 ﻿<?php
 require_once __DIR__ . '/app/includes/db_connect.php';
 require_once __DIR__ . '/app/includes/layout_start.php';
+
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('module_batch_output_dashboard');
 $batches = $db->query("SELECT * FROM production_batches ORDER BY completed_at DESC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <div class="container" style="max-width: 1200px; margin: 20px auto; font-family: sans-serif;">
@@ -18,7 +21,7 @@ $batches = $db->query("SELECT * FROM production_batches ORDER BY completed_at DE
                     <?php foreach ($outputs as $o): ?>
                         <div><?php echo $o['output_type']; ?>: <?php echo $o['quantity']; ?><?php echo $o['unit']; ?> (<?php echo $o['status']; ?>)</div>
                         <?php if ($o['output_type'] == 'FREEZE_DRY_INPUT'): 
-                            $pStmt = $db->prepare("SELECT * FROM freeze_dry_processes WHERE output_id = :id");
+                            $pStmt = $db->prepare("SELECT * FROM freeze_dry_processes WHERE id = :id");
                             $pStmt->execute([':id' => $o['id']]); $p = $pStmt->fetch(PDO::FETCH_ASSOC);
                             if ($p): ?><div style="margin-left:15px; font-size:0.9em;">Machine: <?php echo $p['machine_identifier']; ?>, Yield: <strong><?php echo number_format($p['yield_percent'],1); ?>%</strong></div><?php endif;
                         endif; ?>
@@ -31,3 +34,5 @@ $batches = $db->query("SELECT * FROM production_batches ORDER BY completed_at DE
     </table>
 </div>
 <?php require_once __DIR__ . '/app/includes/layout_end.php'; ?>
+
+<?php require_once __DIR__ . '/app/includes/footer.php'; ?>
