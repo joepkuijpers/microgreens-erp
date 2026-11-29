@@ -6,6 +6,8 @@ session_start();
 
 $DB_PATH = __DIR__ . '/database/MicrogreensERP_Live.sqlite';
 $sdb = new SQLite3($DB_PATH);
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('b14_water_title');
 
 // Actor uit auth (B17), fallback op sessie
 $actor = $_SESSION['user_name'] ?? 'Joep';
@@ -101,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2>💧 <?=$t['t']?></h2>
-        <a href="index.php" class="btn btn-outline-secondary"><?=$t['back']?></a>
+        
     </div>
 
     <?=$msg?>
@@ -288,3 +290,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
+
+<?php require_once __DIR__ . '/app/includes/footer.php'; ?>
