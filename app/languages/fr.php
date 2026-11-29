@@ -1563,4 +1563,5 @@ return [
 'b30_limit'                       => 'Limite',
 'b30_module'                      => 'Module',
 'b14_water_title' => 'Eau & Irrigation',
+    'module_b33' => 'Racks & Emplacements',
 ];
