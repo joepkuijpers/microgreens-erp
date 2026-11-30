@@ -18,31 +18,19 @@ $q = $db->query("
            (SELECT COUNT(*) FROM freeze_dry_processes fdp
              JOIN production_outputs po ON po.id = fdp.production_output_id
              WHERE po.batch_id = pb.id) AS vries,
-           (SELECT COUNT(*) FROM packaging_units pu
-             JOIN finished_inventory fi ON fi.id = pu.finished_inventory_id
-             JOIN harvests h ON h.id = fi.harvest_id
-             JOIN germination_records g ON g.id = h.germination_record_id
-             WHERE g.production_batch_id = pb.id) AS verpak,
-           (SELECT COUNT(*) FROM sales s WHERE s.batch_id = pb.id) AS verkoop,
+           (SELECT COUNT(*) FROM finished_inventory fi
+             WHERE fi.production_batch_id = pb.id) AS verpak,
+           (SELECT COUNT(*) FROM invoice_items ii WHERE ii.batch_id = pb.id) AS verkoop,
            (SELECT MIN(fdp.started_at) FROM freeze_dry_processes fdp
              JOIN production_outputs po ON po.id = fdp.production_output_id
              WHERE po.batch_id = pb.id) AS vries_datum,
-           (SELECT MIN(pu.packaging_date) FROM packaging_units pu
-             JOIN finished_inventory fi ON fi.id = pu.finished_inventory_id
-             JOIN harvests h ON h.id = fi.harvest_id
-             JOIN germination_records g ON g.id = h.germination_record_id
-             WHERE g.production_batch_id = pb.id) AS verpak_datum,
-           (SELECT MIN(s.sale_date) FROM sales s WHERE s.batch_id = pb.id) AS verkoop_datum,
-            (SELECT COUNT(*) FROM sensor_log sl
-             JOIN spatial_allocations sa
-               ON sl.rack_id = sa.rack_id
-              AND sl.timestamp >= sa.created_at
-             WHERE sa.batch_id = pb.id) AS groei,
-           (SELECT MIN(sl.timestamp) FROM sensor_log sl
-             JOIN spatial_allocations sa
-               ON sl.rack_id = sa.rack_id
-              AND sl.timestamp >= sa.created_at
-             WHERE sa.batch_id = pb.id) AS groei_datum
+           (SELECT MIN(fi.harvest_date) FROM finished_inventory fi
+             WHERE fi.production_batch_id = pb.id) AS verpak_datum,
+           (SELECT NULL) AS verkoop_datum,
+           (SELECT COUNT(*) FROM labor_entries le
+             WHERE le.production_batch_id = pb.id) AS groei,
+           (SELECT MIN(le.work_date) FROM labor_entries le
+             WHERE le.production_batch_id = pb.id) AS groei_datum
            FROM production_batches pb
     ORDER BY pb.created_at DESC
 ");
