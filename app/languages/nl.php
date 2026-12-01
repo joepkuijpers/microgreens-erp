@@ -1513,5 +1513,33 @@ return array (
 'b14_water_title' => 'Water & Irrigatie',
     'module_b33' => 'Racks & Locaties',
     'fd_completed_cycles' => 'Voltooide cycli & opbrengst',
+    'module_b34' => 'Alle modules',
+    'b34_intro' => 'Overzicht van alle modules. Groep "Alleen URL" is niet in het menu maar wél bereikbaar.',
+    'b34_in_menu' => 'Modules in het menu',
+    'b34_not_in_menu' => 'Niet in het menu (alleen via directe URL)',
+    'b34_col_module' => 'Module',
+    'b34_col_desc' => 'Omschrijving',
+    'b34_col_file' => 'Bestand',
+    'b34_col_status' => 'Status',
+    'b34_st_missing' => 'ONTBREEKT',
+    'b34_st_in_menu' => 'IN MENU',
+    'b34_st_url' => 'ALLEEN URL',
+    'b34_d_trace' => 'Batch-/verkooptracering',
+    'b34_d_dashboard_full' => 'Uitgebreid dashboard',
+    'b34_d_gn_config' => 'Groeiprofiel config',
+    'b34_d_tray_mgmt' => 'Tray-beheer (CRUD)',
+    'b34_d_tray_assign' => 'Tray-toewijzing aan batch',
+    'b34_d_customers' => 'Klantenbeheer',
+    'b34_d_cust_order' => 'Klantbestelling',
+    'b34_d_iot_climate' => 'IoT klimaat',
+    'b34_d_clean_san' => 'Reiniging & sanitatie',
+    'b34_d_utility' => 'Utility (detail)',
+    'b34_d_smart_util' => 'Smart utility',
+    'b34_d_seedlots' => 'Zaadpartijen',
+    'b34_d_admin_time' => 'Administratietijd (intern)',
+    'grp_home' => 'Start',
+
+
+
 
 );

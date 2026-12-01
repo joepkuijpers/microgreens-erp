@@ -1514,5 +1514,33 @@ return [
 'b14_water_title' => 'Agua y Riego',
     'module_b33' => 'Estanterías y Ubicaciones',
     'fd_completed_cycles' => 'Ciclos completados y rendimiento',
+    'module_b34' => 'Todos los módulos',
+    'b34_intro' => 'Resumen de todos los módulos. El grupo «Solo URL» no está en el menú pero es accesible.',
+    'b34_in_menu' => 'Módulos en el menú',
+    'b34_not_in_menu' => 'Fuera del menú (solo URL directa)',
+    'b34_col_module' => 'Módulo',
+    'b34_col_desc' => 'Descripción',
+    'b34_col_file' => 'Archivo',
+    'b34_col_status' => 'Estado',
+    'b34_st_missing' => 'FALTA',
+    'b34_st_in_menu' => 'EN EL MENÚ',
+    'b34_st_url' => 'SOLO URL',
+    'b34_d_trace' => 'Trazabilidad lote/venta',
+    'b34_d_dashboard_full' => 'Panel extendido',
+    'b34_d_gn_config' => 'Config. perfil de crecimiento',
+    'b34_d_tray_mgmt' => 'Gestión de bandejas (CRUD)',
+    'b34_d_tray_assign' => 'Asignación de bandejas al lote',
+    'b34_d_customers' => 'Gestión de clientes',
+    'b34_d_cust_order' => 'Pedido de cliente',
+    'b34_d_iot_climate' => 'Clima IoT',
+    'b34_d_clean_san' => 'Limpieza y saneamiento',
+    'b34_d_utility' => 'Utilidades (detalle)',
+    'b34_d_smart_util' => 'Utilidades inteligentes',
+    'b34_d_seedlots' => 'Lotes de semillas',
+    'b34_d_admin_time' => 'Tiempo administrativo (interno)',
+    'grp_home' => 'Inicio',
+
+
+
 
 ];

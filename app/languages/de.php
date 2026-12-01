@@ -1511,5 +1511,33 @@ return [
 'b14_water_title' => 'Wasser & Bewässerung',
     'module_b33' => 'Regale & Standorte',
     'fd_completed_cycles' => 'Abgeschlossene Zyklen & Ausbeute',
+    'module_b34' => 'Alle Module',
+    'b34_intro' => 'Übersicht aller Module. Die Gruppe „Nur URL" ist nicht im Menü, aber erreichbar.',
+    'b34_in_menu' => 'Module im Menü',
+    'b34_not_in_menu' => 'Nicht im Menü (nur direkte URL)',
+    'b34_col_module' => 'Modul',
+    'b34_col_desc' => 'Beschreibung',
+    'b34_col_file' => 'Datei',
+    'b34_col_status' => 'Status',
+    'b34_st_missing' => 'FEHLT',
+    'b34_st_in_menu' => 'IM MENÜ',
+    'b34_st_url' => 'NUR URL',
+    'b34_d_trace' => 'Chargen-/Verkaufsverfolgung',
+    'b34_d_dashboard_full' => 'Erweitertes Dashboard',
+    'b34_d_gn_config' => 'Wachstumsprofil-Konfig',
+    'b34_d_tray_mgmt' => 'Schalenverwaltung (CRUD)',
+    'b34_d_tray_assign' => 'Schalen-Zuweisung zu Charge',
+    'b34_d_customers' => 'Kundenverwaltung',
+    'b34_d_cust_order' => 'Kundenbestellung',
+    'b34_d_iot_climate' => 'IoT-Klima',
+    'b34_d_clean_san' => 'Reinigung & Hygiene',
+    'b34_d_utility' => 'Versorgung (Detail)',
+    'b34_d_smart_util' => 'Smart Versorgung',
+    'b34_d_seedlots' => 'Saatgutchargen',
+    'b34_d_admin_time' => 'Verwaltungszeit (intern)',
+    'grp_home' => 'Start',
+
+
+
 
 ];

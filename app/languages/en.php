@@ -1511,5 +1511,33 @@ return array (
 'b14_water_title' => 'Water & Irrigation',
     'module_b33' => 'Racks & Locations',
     'fd_completed_cycles' => 'Completed cycles & yield',
+    'module_b34' => 'All modules',
+    'b34_intro' => 'Overview of all modules. The "URL only" group is not in the menu but still reachable.',
+    'b34_in_menu' => 'Modules in the menu',
+    'b34_not_in_menu' => 'Not in the menu (direct URL only)',
+    'b34_col_module' => 'Module',
+    'b34_col_desc' => 'Description',
+    'b34_col_file' => 'File',
+    'b34_col_status' => 'Status',
+    'b34_st_missing' => 'MISSING',
+    'b34_st_in_menu' => 'IN MENU',
+    'b34_st_url' => 'URL ONLY',
+    'b34_d_trace' => 'Batch/sale trace',
+    'b34_d_dashboard_full' => 'Extended dashboard',
+    'b34_d_gn_config' => 'Growth profile config',
+    'b34_d_tray_mgmt' => 'Tray management (CRUD)',
+    'b34_d_tray_assign' => 'Tray assignment to batch',
+    'b34_d_customers' => 'Customer management',
+    'b34_d_cust_order' => 'Customer order',
+    'b34_d_iot_climate' => 'IoT climate',
+    'b34_d_clean_san' => 'Cleaning & sanitation',
+    'b34_d_utility' => 'Utility (detail)',
+    'b34_d_smart_util' => 'Smart utility',
+    'b34_d_seedlots' => 'Seed lots',
+    'b34_d_admin_time' => 'Admin time (internal)',
+    'grp_home' => 'Home',
+
+
+
 
 );

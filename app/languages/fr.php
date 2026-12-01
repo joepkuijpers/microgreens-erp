@@ -1565,5 +1565,33 @@ return [
 'b14_water_title' => 'Eau & Irrigation',
     'module_b33' => 'Racks & Emplacements',
     'fd_completed_cycles' => 'Cycles terminés et rendement',
+    'module_b34' => 'Tous les modules',
+    'b34_intro' => 'Vue d\'ensemble de tous les modules. Le groupe « URL seule » n\'est pas dans le menu mais reste accessible.',
+    'b34_in_menu' => 'Modules dans le menu',
+    'b34_not_in_menu' => 'Pas dans le menu (URL directe uniquement)',
+    'b34_col_module' => 'Module',
+    'b34_col_desc' => 'Description',
+    'b34_col_file' => 'Fichier',
+    'b34_col_status' => 'Statut',
+    'b34_st_missing' => 'MANQUANT',
+    'b34_st_in_menu' => 'DANS LE MENU',
+    'b34_st_url' => 'URL SEULE',
+    'b34_d_trace' => 'Traçabilité lot/vente',
+    'b34_d_dashboard_full' => 'Tableau de bord étendu',
+    'b34_d_gn_config' => 'Config profil de croissance',
+    'b34_d_tray_mgmt' => 'Gestion des plateaux (CRUD)',
+    'b34_d_tray_assign' => 'Attribution des plateaux au lot',
+    'b34_d_customers' => 'Gestion des clients',
+    'b34_d_cust_order' => 'Commande client',
+    'b34_d_iot_climate' => 'Climat IoT',
+    'b34_d_clean_san' => 'Nettoyage & assainissement',
+    'b34_d_utility' => 'Utilités (détail)',
+    'b34_d_smart_util' => 'Utilités intelligentes',
+    'b34_d_seedlots' => 'Lots de semences',
+    'b34_d_admin_time' => 'Temps administratif (interne)',
+    'grp_home' => 'Accueil',
+
+
+
 
 ];

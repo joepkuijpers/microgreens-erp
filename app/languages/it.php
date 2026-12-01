@@ -1515,5 +1515,33 @@ return [
 'b14_water_title' => 'Acqua e Irrigazione',
     'module_b33' => 'Scaffali e Postazioni',
     'fd_completed_cycles' => 'Cicli completati e resa',
+    'module_b34' => 'Tutti i moduli',
+    'b34_intro' => 'Panoramica di tutti i moduli. Il gruppo «Solo URL» non è nel menu ma è raggiungibile.',
+    'b34_in_menu' => 'Moduli nel menu',
+    'b34_not_in_menu' => 'Fuori dal menu (solo URL diretta)',
+    'b34_col_module' => 'Modulo',
+    'b34_col_desc' => 'Descrizione',
+    'b34_col_file' => 'File',
+    'b34_col_status' => 'Stato',
+    'b34_st_missing' => 'MANCANTE',
+    'b34_st_in_menu' => 'NEL MENU',
+    'b34_st_url' => 'SOLO URL',
+    'b34_d_trace' => 'Tracciabilità lotto/vendita',
+    'b34_d_dashboard_full' => 'Cruscotto esteso',
+    'b34_d_gn_config' => 'Config profilo di crescita',
+    'b34_d_tray_mgmt' => 'Gestione vaschette (CRUD)',
+    'b34_d_tray_assign' => 'Assegnazione vaschette al lotto',
+    'b34_d_customers' => 'Gestione clienti',
+    'b34_d_cust_order' => 'Ordine cliente',
+    'b34_d_iot_climate' => 'Clima IoT',
+    'b34_d_clean_san' => 'Pulizia e sanificazione',
+    'b34_d_utility' => 'Utilità (dettaglio)',
+    'b34_d_smart_util' => 'Utilità intelligenti',
+    'b34_d_seedlots' => 'Lotti di semi',
+    'b34_d_admin_time' => 'Tempo amministrativo (interno)',
+    'grp_home' => 'Home',
+
+
+
 
 ];
