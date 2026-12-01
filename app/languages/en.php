@@ -1510,4 +1510,6 @@ return array (
 'b30_module'                      => 'Module',
 'b14_water_title' => 'Water & Irrigation',
     'module_b33' => 'Racks & Locations',
+    'fd_completed_cycles' => 'Completed cycles & yield',
+
 );

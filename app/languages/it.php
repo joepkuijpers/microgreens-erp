@@ -1514,4 +1514,6 @@ return [
 'b30_module'                      => 'Modulo',
 'b14_water_title' => 'Acqua e Irrigazione',
     'module_b33' => 'Scaffali e Postazioni',
+    'fd_completed_cycles' => 'Cicli completati e resa',
+
 ];

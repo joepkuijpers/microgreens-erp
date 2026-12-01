@@ -170,6 +170,21 @@ try {
 } catch (Exception $e) { $machines = []; }
 ?>
 
+<?php // DATA: voeg toe bij de andere try-blokken (bijv. na $runningProcesses)
+try {
+    $doneStmt = $db->query("
+        SELECT fd.id, fd.cycle_code, fd.input_weight_g, fd.final_weight_g,
+               fd.ended_at, pb.crop_type AS product_name
+        FROM freeze_dry_processes fd
+        JOIN production_outputs po ON fd.production_output_id = po.id
+        JOIN production_batches pb ON po.batch_id = pb.id
+        WHERE fd.status = 'COMPLETED' AND fd.final_weight_g > 0
+        ORDER BY fd.ended_at DESC LIMIT 20
+    ");
+    $doneProcesses = $doneStmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (Exception $e) { $doneProcesses = []; }
+?>
+
 <div style="max-width: 1000px; margin: 0 auto;">
 
     <?php if($watchdogWarning): ?>
@@ -293,6 +308,33 @@ try {
                 <?php endif; ?>
             </tbody>
         </table>
+
+        <?php // HTML: voeg toe vóór </div> van de container (bijv. na de machine-lijst)
+if ($doneProcesses): ?>
+<div style="background:#fff; padding:15px; border-radius:5px; margin-top:20px;">
+    <h2 style="margin-top:0;"><?php echo __('fd_completed_cycles'); ?></h2>
+    <table style="width:100%; border-collapse:collapse;">
+        <thead><tr style="background:#f4f4f9; text-align:left;">
+            <th style="padding:8px; border-bottom:2px solid #ddd;">Batch</th>
+            <th style="padding:8px; border-bottom:2px solid #ddd;">Input (g)</th>
+            <th style="padding:8px; border-bottom:2px solid #ddd;">Final (g)</th>
+            <th style="padding:8px; border-bottom:2px solid #ddd;">Yield %</th>
+        </tr></thead>
+        <tbody>
+        <?php foreach ($doneProcesses as $d):
+            $yield = $d['input_weight_g'] > 0
+                ? round($d['final_weight_g'] / $d['input_weight_g'] * 100, 1) : 0; ?>
+            <tr>
+                <td style="padding:8px; border-bottom:1px solid #eee;"><?php echo htmlspecialchars($d['product_name']); ?> · <?= htmlspecialchars($d['cycle_code']); ?></td>
+                <td style="padding:8px; border-bottom:1px solid #eee;"><?= number_format((float)$d['input_weight_g'],1); ?></td>
+                <td style="padding:8px; border-bottom:1px solid #eee;"><?= number_format((float)$d['final_weight_g'],1); ?></td>
+                <td style="padding:8px; border-bottom:1px solid #eee;"><strong><?= $yield; ?>%</strong></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+<?php endif; ?>
 
         <!-- Nieuwe Machine Toevoegen -->
         <div style="background:#f8f9fa; padding:15px; border-radius:5px; border:1px dashed #ccc;">

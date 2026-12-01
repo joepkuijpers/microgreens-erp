@@ -1513,4 +1513,6 @@ return [
 'b30_module'                      => 'Módulo',
 'b14_water_title' => 'Agua y Riego',
     'module_b33' => 'Estanterías y Ubicaciones',
+    'fd_completed_cycles' => 'Ciclos completados y rendimiento',
+
 ];

@@ -1512,4 +1512,6 @@ return array (
 'b30_module'                      => 'Module',
 'b14_water_title' => 'Water & Irrigatie',
     'module_b33' => 'Racks & Locaties',
+    'fd_completed_cycles' => 'Voltooide cycli & opbrengst',
+
 );

@@ -1510,4 +1510,6 @@ return [
 'b30_module'                      => 'Modul',
 'b14_water_title' => 'Wasser & Bewässerung',
     'module_b33' => 'Regale & Standorte',
+    'fd_completed_cycles' => 'Abgeschlossene Zyklen & Ausbeute',
+
 ];

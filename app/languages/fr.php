@@ -1564,4 +1564,6 @@ return [
 'b30_module'                      => 'Module',
 'b14_water_title' => 'Eau & Irrigation',
     'module_b33' => 'Racks & Emplacements',
+    'fd_completed_cycles' => 'Cycles terminés et rendement',
+
 ];
