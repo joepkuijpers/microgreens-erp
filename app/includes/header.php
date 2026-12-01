@@ -34,6 +34,7 @@ $dbPath = ERP_DB;
 if (!file_exists($dbPath)) { die("DB niet gevonden: " . $dbPath); }
 try {
     $db = new PDO("sqlite:" . $dbPath);
+    $db->exec("PRAGMA foreign_keys=ON;");
     $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 } catch (PDOException $e) { die("DB Error: " . $e->getMessage()); }

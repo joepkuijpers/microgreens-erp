@@ -52,9 +52,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$machine_id) throw new Exception(__('error_machine_id_required'));
             if (!$input_weight || $input_weight <= 0) throw new Exception(__('error_invalid_input_weight'));
 
-            $machineStmt = $db->prepare("SELECT name FROM freeze_dry_machines WHERE id = ?");
+            $machineStmt = $db->prepare("SELECT 1 FROM freeze_dry_machines WHERE id = ?");
             $machineStmt->execute([$machine_id]);
-            $machineName = $machineStmt->fetchColumn() ?: 'Unknown';
+            if (!$machineStmt->fetchColumn()) throw new Exception(__('error_machine_id_required'));
 
             $cycle_code = 'FD-' . date('Ymd') . '-' . strtoupper(substr(md5(uniqid()), 0, 6));
             $water_removed = 0;
@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 (production_output_id, batch_id, machine_id, cycle_code, started_at, input_weight_g, water_removed_g, notes, operator_id, organic_status_snapshot, created_at)
                 VALUES (?, ?, ?, ?, datetime('now'), ?, ?, ?, ?, ?, datetime('now'))
             ");
-            $stmt->execute([$output_id, $batch_id, $machineName, $cycle_code, $input_weight, $water_removed, $notes, $operator_id, $organicSnapshot]);
+            $stmt->execute([$output_id, $batch_id, $machine_id, $cycle_code, $input_weight, $water_removed, $notes, $operator_id, $organicSnapshot]);
 
             $processId = (int)$db->lastInsertId();
             $registrationTime = round(microtime(true) - $t0, 3);
@@ -168,6 +168,20 @@ try {
     $runningProcesses = $runningStmt->fetchAll();
 } catch (Exception $e) { $runningProcesses = []; }
 } catch (Exception $e) { $machines = []; }
+
+// Voltooide cycli + opbrengst% (gered uit batch_output_dashboard)
+try {
+    $doneStmt = $db->query("
+        SELECT fd.id, fd.cycle_code, fd.input_weight_g, fd.final_weight_g,
+               fd.ended_at, pb.crop_type AS product_name
+        FROM freeze_dry_processes fd
+        JOIN production_outputs po ON fd.production_output_id = po.id
+        JOIN production_batches pb ON po.batch_id = pb.id
+        WHERE fd.status = 'COMPLETED' AND fd.final_weight_g > 0
+        ORDER BY fd.ended_at DESC LIMIT 20
+    ");
+    $doneProcesses = $doneStmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (Exception $e) { $doneProcesses = []; }
 ?>
 
 <?php // DATA: voeg toe bij de andere try-blokken (bijv. na $runningProcesses)
@@ -353,6 +367,32 @@ if ($doneProcesses): ?>
             </form>
         </div>
     </div>
+
+    <?php if (!empty($doneProcesses)): ?>
+    <div style="background:#fff; padding:15px; border-radius:5px; margin-top:20px;">
+        <h2 style="margin-top:0;"><?php echo __('fd_completed_cycles'); ?></h2>
+        <table style="width:100%; border-collapse:collapse;">
+            <thead><tr style="background:#f4f4f9; text-align:left;">
+                <th style="padding:8px; border-bottom:2px solid #ddd;">Batch</th>
+                <th style="padding:8px; border-bottom:2px solid #ddd;">Input (g)</th>
+                <th style="padding:8px; border-bottom:2px solid #ddd;">Final (g)</th>
+                <th style="padding:8px; border-bottom:2px solid #ddd;">Yield %</th>
+            </tr></thead>
+            <tbody>
+            <?php foreach ($doneProcesses as $d):
+                $yield = $d['input_weight_g'] > 0
+                    ? round($d['final_weight_g'] / $d['input_weight_g'] * 100, 1) : 0; ?>
+                <tr>
+                    <td style="padding:8px; border-bottom:1px solid #eee;"><?php echo htmlspecialchars($d['product_name']); ?> · <?= htmlspecialchars($d['cycle_code']); ?></td>
+                    <td style="padding:8px; border-bottom:1px solid #eee;"><?= number_format((float)$d['input_weight_g'],1); ?></td>
+                    <td style="padding:8px; border-bottom:1px solid #eee;"><?= number_format((float)$d['final_weight_g'],1); ?></td>
+                    <td style="padding:8px; border-bottom:1px solid #eee;"><strong><?= $yield; ?>%</strong></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php endif; ?>
 </div>
 
 <script>

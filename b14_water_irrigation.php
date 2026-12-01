@@ -6,6 +6,7 @@ session_start();
 
 $DB_PATH = __DIR__ . '/database/MicrogreensERP_Live.sqlite';
 $sdb = new SQLite3($DB_PATH);
+$sdb->exec('PRAGMA foreign_keys=ON;');
 require_once __DIR__ . '/app/includes/header.php';
 $pageTitle = __('b14_water_title');
 
