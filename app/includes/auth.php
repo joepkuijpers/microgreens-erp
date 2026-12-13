@@ -287,6 +287,85 @@ function auth_attempt_login(
     return true;
 }
 
+/* ----------------------------------------------------------------
+   R28 · Rollenmodel — rolset, permissiematrix, poort
+   level: 0 = geen toegang, 1 = lezen, 2 = schrijven
+   ---------------------------------------------------------------- */
+
+const AUTH_ROLES = ['admin', 'operator', 'viewer'];
+
+function module_roles(string $id): array
+{
+    static $m = [
+        'DASH' => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B01'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B02'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B03'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B04'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B06'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B07'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B08'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B09'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B10'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B11'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B12'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B13'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B14'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B15'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B16'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B17'  => ['admin'=>2,'operator'=>0,'viewer'=>0],
+        'B18'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B19'  => ['admin'=>2,'operator'=>0,'viewer'=>0],
+        'B20'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B21'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B22'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B23'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B24'  => ['admin'=>2,'operator'=>0,'viewer'=>0],
+        'B25'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B26'  => ['admin'=>2,'operator'=>0,'viewer'=>0],
+        'B27'  => ['admin'=>2,'operator'=>0,'viewer'=>0],
+        'B28'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B29'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B30'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B31'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B32'  => ['admin'=>2,'operator'=>2,'viewer'=>1],
+        'B33'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B34'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
+        'B35'  => ['admin'=>2,'operator'=>0,'viewer'=>0],
+        'B36'  => ['admin'=>2,'operator'=>0,'viewer'=>0],
+    ];
+    return $m[$id] ?? ['admin'=>2];
+}
+
+function role_label(string $r): string {
+    return ['admin'=>'Admin', 'operator'=>'Medewerker', 'viewer'=>'Viewer'][$r] ?? ucfirst($r);
+}
+
+function auth_current_role(): string
+{
+    $u = auth_current_user();
+    return strtolower($u['role'] ?? '');
+}
+
+function auth_user_can(string $module, string $mode = 'view'): bool
+{
+    $role = auth_current_role();
+    if (!in_array($role, AUTH_ROLES, true)) {
+        return false;
+    }
+    $roles = module_roles($module);
+    return isset($roles[$role]) && $roles[$role] >= ($mode === 'write' ? 2 : 1);
+    }
+
+function auth_require_role(string $module, string $mode = 'view'): void
+{
+    if (auth_user_can($module, $mode)) {
+        return;
+    }
+    http_response_code(403);
+    exit('403 — onvoldoende rechten voor ' . htmlspecialchars($module));
+}
+
 function auth_require_login(): void
 {
     if (auth_is_logged_in()) {

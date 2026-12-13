@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/app/includes/auth.php';
+auth_require_login();
+auth_require_role('B13', 'view');
+
 error_reporting(0);
 ini_set('display_errors', 0);
 session_start();
@@ -23,17 +27,14 @@ $msg = "";
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['meter_id'])) {
     $meter_id = intval($_POST['meter_id']);
     $type = $_POST['utility_type'];
-    
-    // BELANGRIJK: Vervang komma door punt voor opslag
     $raw_input = str_replace(',', '.', $_POST['reading_value']);
     $value = floatval($raw_input);
-    
     $unit = $_POST['unit'];
     $date = date('Y-m-d');
     $time = date('H:i:s');
 
     if ($meter_id > 0 && $value > 0) {
-        $stmt = $db->prepare("INSERT INTO utility_logs (meter_id, utility_type, reading_value, unit, log_date, log_time) VALUES (:mid, :type, :val, :unit, :date, :time)");
+        $stmt = $sdb->prepare("INSERT INTO utility_logs (meter_id, utility_type, reading_value, unit, log_date, log_time) VALUES (:mid, :type, :val, :unit, :date, :time)");
         $stmt->bindValue(':mid', $meter_id, SQLITE3_INTEGER);
         $stmt->bindValue(':type', $type, SQLITE3_TEXT);
         $stmt->bindValue(':val', $value, SQLITE3_FLOAT);
@@ -47,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['meter_id'])) {
                     " . $type . ": <strong>" . number_format($value, 2, ',', '.') . " " . $unit . "</strong>
                     </div>";
         } else {
-            $msg = "<div style='background:#f8d7da;color:#721c24;padding:10px;border-radius:4px;'>❌ Fout: " . $db->lastErrorMsg() . "</div>";
+            $msg = "<div style='background:#f8d7da;color:#721c24;padding:10px;border-radius:4px;'>❌ Fout: " . $sdb->lastErrorMsg() . "</div>";
         }
     } else {
         $msg = "<div style='background:#f8d7da;color:#721c24;padding:10px;border-radius:4px;'>❌ Vul een geldige meter en waarde in.</div>";
@@ -56,8 +57,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['meter_id'])) {
 
 // Ophalen meters
 $meters = [];
-$res = $db->query("SELECT id, meter_type, location, unit FROM meters ORDER BY meter_type");
-while($row = $res->fetchArray(SQLITE3_ASSOC)) { $meters[] = $row; }
+$res = $sdb->query("SELECT id, meter_type, location, unit FROM meters ORDER BY meter_type");
+if ($res) {
+    while ($row = $res->fetchArray(SQLITE3_ASSOC)) { $meters[] = $row; }
+}
 ?>
 
 ">
@@ -86,7 +89,7 @@ while($row = $res->fetchArray(SQLITE3_ASSOC)) { $meters[] = $row; }
 <div class="container">
     <a href="dashboard_full.php" class="back">← <?= $t['back'] ?></a>
     <h2 style="color:#8b5cf6;"><?= $t['title'] ?></h2>
-    
+
     <?= $msg ?>
 
     <form method="POST">
@@ -109,7 +112,6 @@ while($row = $res->fetchArray(SQLITE3_ASSOC)) { $meters[] = $row; }
         </select>
 
         <label><?= $t['val'] ?></label>
-        <!-- step="any" accepteert zowel punt als komma invoer in moderne browsers -->
         <input type="number" step="any" name="reading_value" id="reading_value" required placeholder="1234,56">
         <div class="hint">Tip: Je mag zowel een punt (.) als komma (,) gebruiken.</div>
 
@@ -130,17 +132,18 @@ while($row = $res->fetchArray(SQLITE3_ASSOC)) { $meters[] = $row; }
         </thead>
         <tbody>
             <?php
-            $res = $db->query("SELECT log_date, utility_type, reading_value, unit FROM utility_logs ORDER BY log_date DESC, log_time DESC LIMIT 5");
+            $res = $sdb->query("SELECT log_date, utility_type, reading_value, unit FROM utility_logs ORDER BY log_date DESC, log_time DESC LIMIT 5");
             $found = false;
-            while($row = $res->fetchArray(SQLITE3_ASSOC)):
-                $found = true;
+            if ($res) {
+                while($row = $res->fetchArray(SQLITE3_ASSOC)):
+                    $found = true;
             ?>
             <tr>
                 <td><?= date('d-m', strtotime($row['log_date'])) ?></td>
                 <td><span style="color:#8b5cf6;font-weight:bold;"><?= $row['utility_type'] ?></span></td>
                 <td><?= number_format($row['reading_value'], 2, ',', '.') ?> <small style="color:#888;"><?= $row['unit'] ?></small></td>
             </tr>
-            <?php endwhile; ?>
+            <?php endwhile; } ?>
             <?php if(!$found): ?>
             <tr><td colspan="3" style="text-align:center;color:#999;">Nog geen gegevens</td></tr>
             <?php endif; ?>
@@ -157,7 +160,6 @@ while($row = $res->fetchArray(SQLITE3_ASSOC)) { $meters[] = $row; }
             document.getElementById('unit').value = option.getAttribute('data-unit');
         }
     }
-    // Initieel aanroepen voor zekerheid
     window.onload = function() { updateForm(); };
 </script>
 

@@ -1,14 +1,30 @@
 <?php
+require_once __DIR__ . '/app/includes/auth.php';
+auth_require_login();
+auth_require_role('B08', 'view');
+
 require_once __DIR__ . '/app/includes/header.php';
 require_once __DIR__ . '/app/includes/audit.php';
 require_once __DIR__ . '/app/includes/organic_gate.php';
 require_once __DIR__ . '/app/includes/track_color.php';
-require_once __DIR__ . '/app/includes/auth.php';
+
+$t0 = microtime(true);
+$u = auth_current_user();
+$operator = is_array($u) ? ($u['display_name'] ?? 'system') : 'system';
+$me = is_array($u) ? (int)($u['id'] ?? 0) : 0;
+$flash = '';
+$flashClass = 'flash-info';
+$errors = [];
+
 $pageTitle = __('module_b08');
 $message = ''; $error = ''; $watchdogWarning = '';
 
 // --- ACTIES VERWERKEN ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    auth_require_role('B08', 'write');   // ← alleen admin/operator mogen opslaan
+
+    // ... jouw bestaande validatie + INSERT/UPDATE blijft hieronder ...
+}
     $action = $_POST['action'] ?? '';
 
     // ACTIE: Nieuwe Machine Toevoegen
@@ -44,8 +60,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $batch_id = filter_input(INPUT_POST, 'batch_id', FILTER_VALIDATE_INT);
             $machine_id = filter_input(INPUT_POST, 'machine_id', FILTER_VALIDATE_INT);
             $input_weight = filter_input(INPUT_POST, 'input_weight', FILTER_VALIDATE_FLOAT);
-            $energy_kwh = filter_input(INPUT_POST, 'energy_kwh', FILTER_VALIDATE_FLOAT) ?: 0;
-            $energy_price = filter_input(INPUT_POST, 'energy_price', FILTER_VALIDATE_FLOAT) ?: 0;
             $notes = trim($_POST['notes'] ?? '');
 
             if (!$output_id) throw new Exception(__('error_select_batch'));
@@ -63,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Organic-gate: bio-status afleiden van de bron-batch (zelfde brug als B07)
             $seedStmt = $db->prepare("
-                SELECT sl.organic_status, sl.certificate_valid_until
+                SELECT sl.organic_status, sl.certificate_valid_until, sl.unavailable_reason
                 FROM batch_materials bm
                 JOIN seed_inventory si ON si.id = bm.inventory_id
                 JOIN seed_lots sl ON sl.id = si.seed_lot_id
@@ -97,43 +111,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = __('error_general') . ': ' . $e->getMessage();
         }
     }
-}
 
-    // Include complete_cycle actie
-if (($_POST['action'] ?? '') === 'complete_cycle') {
-        $t0 = microtime(true);
-        $activeInteraction = isset($_POST['active_interaction_ms']) ? intval($_POST['active_interaction_ms']) : null;
-        $screenAvailability = isset($_POST['screen_availability_ms']) ? intval($_POST['screen_availability_ms']) : null;
-        $process_id = filter_input(INPUT_POST, 'process_id', FILTER_VALIDATE_INT);
-        $final_weight = filter_input(INPUT_POST, 'final_weight', FILTER_VALIDATE_FLOAT);
-        if (!$process_id) throw new Exception(__('error_general'));
-        if (!$final_weight || $final_weight <= 0) throw new Exception(__('error_invalid_input_weight'));
-        $db->beginTransaction();
-        $ps = $db->prepare("SELECT id, production_output_id, input_weight_g, status FROM freeze_dry_processes WHERE id = ?");
-        $ps->execute([$process_id]);
-        $proc = $ps->fetch(PDO::FETCH_ASSOC);
-        if (!$proc) throw new Exception(__('error_general'));
-        if ($proc['status'] !== 'RUNNING') throw new Exception(__('error_general'));
-        if ($final_weight > $proc['input_weight_g']) throw new Exception(__('error_final_weight_exceeds_input'));
-        $water = $proc['input_weight_g'] - $final_weight;
-        $u = auth_current_user(); $operator = $u['display_name'] ?? 'system';
-        $upd = $db->prepare("UPDATE freeze_dry_processes SET final_weight_g = ?, water_removed_g = ?, ended_at = datetime('now'), status = 'COMPLETED' WHERE id = ? AND status = 'RUNNING'");
-        $upd->execute([$final_weight, $water, $process_id]);
-        $out = $db->prepare("UPDATE production_outputs SET status = 'FREEZE_DRY_DONE' WHERE id = ?");
-        $out->execute([$proc['production_output_id']]);
-        $hrow = $db->prepare("SELECT pb.crop_type AS product_name, (SELECT h2.id FROM harvests h2 JOIN germination_records gr2 ON gr2.id=h2.germination_record_id WHERE gr2.production_batch_id=:b2 LIMIT 1) AS harvest_id FROM production_outputs po JOIN production_batches pb ON pb.id=po.batch_id WHERE po.id=:pid LIMIT 1");
-        $hrow->execute([':b2' => $proc['batch_id'], ':pid' => $proc['production_output_id']]);
-        $hi = $hrow->fetch(PDO::FETCH_ASSOC);
-        $finame = $hi ? $hi['product_name'] : 'Freeze-dried';
-        $fharv = $hi ? (int)$hi['harvest_id'] : 0;
-        $fins = $db->prepare("INSERT INTO finished_inventory (harvest_id, product_name, weight_grams, status, output_type) VALUES (:h, :p, :w, 'AVAILABLE', 'FREEZE_DRY')");
-        $fins->execute([':h' => $fharv, ':p' => $finame, ':w' => $final_weight]);
-        $regTime = round(microtime(true) - $t0, 3);
-        auditLog($db, 'B08_FREEZE_DRY', 'freeze_dry_processes', $process_id, 'COMPLETE_CYCLE', 'Vriesdroogcyclus voltooid', null, ['operator' => $operator, 'final_weight_g' => $final_weight, 'water_removed_g' => $water, 'reg_time' => $regTime, 'active_interaction_ms' => $activeInteraction, 'screen_availability_ms' => $screenAvailability]);
-        $db->commit();
-        $message = sprintf(__('success_cycle_completed'), $process_id);
+    // ACTIE: Cyclus Voltooien
+    if ($action === 'complete_cycle') {
+        try {
+            $t0 = microtime(true);
+            $activeInteraction = isset($_POST['active_interaction_ms']) ? intval($_POST['active_interaction_ms']) : null;
+            $screenAvailability = isset($_POST['screen_availability_ms']) ? intval($_POST['screen_availability_ms']) : null;
+            $process_id = filter_input(INPUT_POST, 'process_id', FILTER_VALIDATE_INT);
+            $final_weight = filter_input(INPUT_POST, 'final_weight', FILTER_VALIDATE_FLOAT);
+            if (!$process_id) throw new Exception(__('error_general'));
+            if (!$final_weight || $final_weight <= 0) throw new Exception(__('error_invalid_input_weight'));
+            $db->beginTransaction();
+            $ps = $db->prepare("SELECT id, production_output_id, input_weight_g, status FROM freeze_dry_processes WHERE id = ?");
+            $ps->execute([$process_id]);
+            $proc = $ps->fetch(PDO::FETCH_ASSOC);
+            if (!$proc) throw new Exception(__('error_general'));
+            if ($proc['status'] !== 'RUNNING') throw new Exception(__('error_general'));
+            if ($final_weight > $proc['input_weight_g']) throw new Exception(__('error_final_weight_exceeds_input'));
+            $water = $proc['input_weight_g'] - $final_weight;
+            $u = auth_current_user(); $operator = $u['display_name'] ?? 'system';
+            $upd = $db->prepare("UPDATE freeze_dry_processes SET final_weight_g = ?, water_removed_g = ?, ended_at = datetime('now'), status = 'COMPLETED' WHERE id = ? AND status = 'RUNNING'");
+            $upd->execute([$final_weight, $water, $process_id]);
+            $out = $db->prepare("UPDATE production_outputs SET status = 'FREEZE_DRY_DONE' WHERE id = ?");
+            $out->execute([$proc['production_output_id']]);
+            $hrow = $db->prepare("SELECT pb.crop_type AS product_name, (SELECT h2.id FROM harvests h2 JOIN germination_records gr2 ON gr2.id=h2.germination_record_id WHERE gr2.production_batch_id=:b2 LIMIT 1) AS harvest_id FROM production_outputs po JOIN production_batches pb ON pb.id=po.batch_id WHERE po.id=:pid LIMIT 1");
+            $hrow->execute([':b2' => $proc['batch_id'], ':pid' => $proc['production_output_id']]);
+            $hi = $hrow->fetch(PDO::FETCH_ASSOC);
+            $finame = $hi ? $hi['product_name'] : 'Freeze-dried';
+            $fharv = $hi ? (int)$hi['harvest_id'] : 0;
+            $fins = $db->prepare("INSERT INTO finished_inventory (harvest_id, product_name, weight_grams, status, output_type) VALUES (:h, :p, :w, 'AVAILABLE', 'FREEZE_DRY')");
+            $fins->execute([':h' => $fharv, ':p' => $finame, ':w' => $final_weight]);
+            $regTime = round(microtime(true) - $t0, 3);
+            auditLog($db, 'B08_FREEZE_DRY', 'freeze_dry_processes', $process_id, 'COMPLETE_CYCLE', 'Vriesdroogcyclus voltooid', null, ['operator' => $operator, 'final_weight_g' => $final_weight, 'water_removed_g' => $water, 'reg_time' => $regTime, 'active_interaction_ms' => $activeInteraction, 'screen_availability_ms' => $screenAvailability]);
+            $db->commit();
+            $message = sprintf(__('success_cycle_completed'), $process_id);
+        } catch (Exception $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            $error = __('error_general') . ': ' . $e->getMessage();
+        }
     }
-    // Include complete_cycle actie
 
 // --- DATA OPHALEN ---
 try {
@@ -161,13 +178,12 @@ try {
 try {
     $machinesStmt = $db->query("SELECT * FROM freeze_dry_machines WHERE active = 1 ORDER BY name");
     $machines = $machinesStmt->fetchAll();
+} catch (Exception $e) { $machines = []; }
 
-// Haal lopende processen op
 try {
     $runningStmt = $db->query("SELECT fd.*, po.batch_id, pb.crop_type as product_name, fd.input_weight_g, fd.started_at FROM freeze_dry_processes fd JOIN production_outputs po ON fd.production_output_id = po.id JOIN production_batches pb ON po.batch_id = pb.id WHERE fd.status = 'RUNNING' OR fd.status = 'FREEZE_DRY_PROCESSING' ORDER BY fd.started_at DESC");
     $runningProcesses = $runningStmt->fetchAll();
 } catch (Exception $e) { $runningProcesses = []; }
-} catch (Exception $e) { $machines = []; }
 
 // Voltooide cycli + opbrengst% (gered uit batch_output_dashboard)
 try {
@@ -287,11 +303,11 @@ try {
     </div>
 
     <?php require_once __DIR__ . "/app/includes/b08_running_ui.php"; ?>
+
     <!-- Machine Beheer -->
     <div class="card" style="background:#fff; padding:25px; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.1);">
         <h2 style="margin-top:0; color:#2c3e50;">⚙️ <?php echo __('machine_management'); ?></h2>
 
-        <!-- Machine Lijst -->
         <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
             <thead>
                 <tr style="background:#f4f4f9; text-align:left;">
@@ -400,14 +416,6 @@ function updateBatchId() {
     const s = document.getElementById('output_id');
     document.getElementById('batch_id').value = (s.selectedIndex > 0) ? s.options[s.selectedIndex].getAttribute('data-batch') : '';
 }
-
-    // Include complete_cycle actie
-const eI = document.getElementById('energy_kwh');
-const pI = document.getElementById('energy_price');
-const cD = document.getElementById('cost_display');
-function calcCost() { cD.textContent = '€ ' + ((parseFloat(eI.value)||0) * (parseFloat(pI.value)||0)).toFixed(2); }
-eI.addEventListener('input', calcCost);
-pI.addEventListener('input', calcCost);
 </script>
 
 <div class="next-step-bar">

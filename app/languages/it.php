@@ -49,7 +49,7 @@ return [
     'module_b31'           => 'Archivia',
     'module_index'         => 'Cruscotto / Panoramica',
     'occupied'             => 'occupato',
-    'positions'            => 'posizioni',
+    'rack_status' => 'Stato','positions'            => 'posizioni',
     'rack_capacity'        => 'Capacità scaffali',
     'rack_tray_capacity'   => 'Capacità scaffale / vaschetta',
     'shelf'                => 'Ripiano',
@@ -1541,6 +1541,23 @@ return [
     'b34_d_admin_time' => 'Tempo amministrativo (interno)',
     'grp_home' => 'Home',
 
+    'b36_intro' => 'Periodo di conservazione HACCP = 24 mesi dalla data di origine. I dati scaduti non vengono eliminati fisicamente (rintracciabilità).',
+'b36_col_table' => 'Tabella',
+'b36_col_total' => 'Totale',
+'b36_col_active' => 'Attivo',
+'b36_col_expired' => 'Scaduto',
+'b36_col_nodate' => 'Senza data',
+'b36_col_lastexp' => 'Ultima scadenza',
+'b35_new' => 'Nuovo evento di richiamo',
+'b35_reason' => 'Motivo',
+'b35_create_trace' => 'Crea + traccia all’indietro',
+'b35_events' => 'Eventi',
+'b35_col_initiation' => 'Avvio',
+'b35_col_status' => 'Stato',
+'b35_col_trace' => 'Traccia',
+    'grp_home' => 'Home',
+    'module_b35' => 'Richiamo',
+    'module_b36' => 'Conservazione HACCP',
 
 
 

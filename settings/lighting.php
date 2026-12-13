@@ -1,6 +1,5 @@
 <?php
-require_once __DIR__ . '/../../app/includes/db_connection.php';
-$db = getDbConnection();
+require_once __DIR__ . '/../app/db_connect.php';
 
 $message = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

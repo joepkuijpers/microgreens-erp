@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/app/includes/auth.php';
+auth_require_login();
+auth_require_role('B32', 'view');
+
 require_once __DIR__ . '/app/includes/header.php';
 require_once __DIR__ . '/app/includes/audit.php';
 require_once __DIR__ . '/app/includes/auth.php';
@@ -48,7 +52,7 @@ $lots = $db->query("
            cp.blackout_days AS profiel_days
     FROM seed_lots sl
     LEFT JOIN suppliers s ON s.id = sl.supplier_id
-    LEFT JOIN crop_profiles cp ON cp.crop_name = sl.variety
+    LEFT JOIN crop_profiles cp ON cp.id = sl.crop_profile_id
     ORDER BY sl.variety ASC
 ")->fetchAll(PDO::FETCH_ASSOC);
 ?>

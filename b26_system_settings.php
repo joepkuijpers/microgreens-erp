@@ -1,8 +1,11 @@
 <?php
+require_once __DIR__ . '/app/includes/auth.php';
+auth_require_login();
+auth_require_role('B26', 'write');
+
 require_once __DIR__ . '/app/includes/header.php';
 require_once __DIR__ . '/app/includes/audit.php';
 require_once __DIR__ . '/app/includes/organic_gate.php';
-require_once __DIR__ . '/app/includes/auth.php';
 $t0 = microtime(true);
 $u = auth_current_user();
 $operator = is_array($u) ? ($u['display_name'] ?? 'system') : 'system';
@@ -91,7 +94,7 @@ $users = $db->query("SELECT id, username, display_name, role, is_active, locked_
 function b26RoleBadge($r) {
     $map = ['admin' => '#ede9fe:#5b21b6', 'operator' => '#dbeafe:#1e40af', 'viewer' => '#f3f4f6:#374151'];
     $c = $map[$r] ?? $map['viewer']; list($bg, $fg) = explode(':', $c);
-    echo '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-weight:800;font-size:12px;background:' . $bg . ';color:' . $fg . '">' . htmlspecialchars(__($r)) . '</span>';
+    echo '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-weight:800;font-size:12px;background:' . $bg . ';color:' . $fg . '">' . htmlspecialchars(role_label($r)) . '</span>';
 }
 $inp = 'width:100%;padding:9px;border-radius:10px;border:1px solid #d1d5db';
 $card = 'background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px;margin-bottom:20px';

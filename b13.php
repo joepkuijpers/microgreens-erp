@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/app/includes/auth.php';
+auth_require_login();
+auth_require_role('B13', 'view');
+
 error_reporting(0);
 ini_set('display_errors', 0);
 session_start();
@@ -12,13 +16,13 @@ if (isset($_GET['lang'])) $_SESSION['lang'] = $_GET['lang'];
 $lang = $_SESSION['lang'] ?? 'nl';
 $T = [
     'nl' => [
-        'title' => 'Smart Utility (B13-B19)', 'meter' => 'Meter', 'val' => 'Stand', 'submit' => 'Opslaan', 
+        'title' => 'Smart Utility (B13-B19)', 'meter' => 'Meter', 'val' => 'Stand', 'submit' => 'Opslaan',
         'cost' => 'Geschatte Kosten', 'alert' => '⚠️ Alert', 'chart' => 'Verbruik Laatste 7 Dagen',
         'success' => 'Opgeslagen! Kosten: €', 'back' => 'Terug', 'daily_avg' => 'Gem. Dagverbruik',
         'total_cost' => 'Totale Kosten (Maand)', 'no_data' => 'Nog geen data'
     ],
     'en' => [
-        'title' => 'Smart Utility (B13-B19)', 'meter' => 'Meter', 'val' => 'Reading', 'submit' => 'Save', 
+        'title' => 'Smart Utility (B13-B19)', 'meter' => 'Meter', 'val' => 'Reading', 'submit' => 'Save',
         'cost' => 'Est. Cost', 'alert' => '⚠️ Alert', 'chart' => 'Usage Last 7 Days',
         'success' => 'Saved! Cost: €', 'back' => 'Back', 'daily_avg' => 'Avg Daily Usage',
         'total_cost' => 'Total Cost (Month)', 'no_data' => 'No data yet'
@@ -38,43 +42,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['meter_id'])) {
     $time = date('H:i:s');
 
     if ($meter_id > 0 && $value > 0) {
-        // Opslaan
         $stmt = $db->prepare("INSERT INTO utility_logs (meter_id, utility_type, reading_value, unit, log_date, log_time) VALUES (:mid, :type, :val, :unit, :date, :time)");
-        $stmt->bindValue(':mid', $meter_id, SQLITE3_INTEGER);
-        $stmt->bindValue(':type', $type, SQLITE3_TEXT);
-        $stmt->bindValue(':val', $value, SQLITE3_FLOAT);
-        $stmt->bindValue(':unit', $unit, SQLITE3_TEXT);
-        $stmt->bindValue(':date', $date, SQLITE3_TEXT);
-        $stmt->bindValue(':time', $time, SQLITE3_TEXT);
-        
+        $stmt->bindValue(':mid', $meter_id, PDO::PARAM_INT);
+        $stmt->bindValue(':type', $type, PDO::PARAM_STR);
+        $stmt->bindValue(':val', $value, PDO::PARAM_STR);
+        $stmt->bindValue(':unit', $unit, PDO::PARAM_STR);
+        $stmt->bindValue(':date', $date, PDO::PARAM_STR);
+        $stmt->bindValue(':time', $time, PDO::PARAM_STR);
+
         if ($stmt->execute()) {
-            // Kosten berekenen (B19)
-            $rate = $db->querySingle("SELECT price_per_unit FROM utility_rates WHERE meter_type='$type'");
-            $cost = $value * $rate;
+            $rate = $db->prepare("SELECT price_per_unit FROM utility_rates WHERE meter_type = ?");
+            $rate->execute([$type]);
+            $cost = $value * (float)$rate->fetchColumn();
             $msg = "<div class='alert success'>✅ " . $t['success'] . number_format($cost, 2) . "</div>";
-            
-            // Alert check (B28) - Simpele check op laatste invoer vs drempel
-            $threshold = $db->querySingle("SELECT max_daily_usage FROM utility_thresholds WHERE meter_type='$type'");
+
+            $thr = $db->prepare("SELECT max_daily_usage FROM utility_thresholds WHERE meter_type = ?");
+            $thr->execute([$type]);
+            $threshold = $thr->fetchColumn();
             if ($threshold && $value > $threshold) {
-                $msg .= "<div class='alert warning'>" . $t['alert'] . ": $type verbruik ($value) boven drempel ($threshold)!</div>";
-                // Hier zou je een log in een alert_tabel kunnen schrijven
+                $msg .= "<div class='alert warning'>" . $t['alert'] . ": " . htmlspecialchars($type) . " verbruik ($value) boven drempel ($threshold)!</div>";
             }
         }
     }
 }
 
 // --- DATA OPHALEN ---
-$meters = []; $res = $db->query("SELECT id, meter_type, location, unit FROM meters");
-while($row = $res->fetchArray(SQLITE3_ASSOC)) $meters[] = $row;
+$meters = $db->query("SELECT id, meter_type, location, unit FROM meters")->fetchAll();
 
 // Grafiek Data (Laatste 7 dagen per type)
 $chartData = []; $labels = [];
-for ($i=6; $i>=0; $i--) {
+$types = ['Electricity', 'Water', 'Gas', 'Heat'];
+$chartStmt = $db->prepare("SELECT SUM(reading_value) FROM utility_logs WHERE utility_type = ? AND log_date = ?");
+for ($i = 6; $i >= 0; $i--) {
     $d = date('Y-m-d', strtotime("-$i days"));
     $labels[] = date('d-m', strtotime($d));
-    $types = ['Electricity', 'Water', 'Gas', 'Heat'];
-    foreach($types as $type) {
-        $val = $db->querySingle("SELECT SUM(reading_value) FROM utility_logs WHERE utility_type='$type' AND log_date='$d'");
+    foreach ($types as $type) {
+        $chartStmt->execute([$type, $d]);
+        $val = $chartStmt->fetchColumn();
         $chartData[$type][] = $val ? $val : 0;
     }
 }
@@ -84,8 +88,9 @@ $chartDataJson = json_encode($chartData);
 // Kosten Totaal (Huidige Maand)
 $currentMonth = date('Y-m');
 $totalCost = 0;
-$res = $db->query("SELECT l.reading_value, r.price_per_unit FROM utility_logs l JOIN utility_rates r ON l.utility_type = r.meter_type WHERE l.log_date LIKE '$currentMonth%'");
-while($row = $res->fetchArray(SQLITE3_ASSOC)) { $totalCost += ($row['reading_value'] * $row['price_per_unit']); }
+$res = $db->prepare("SELECT l.reading_value, r.price_per_unit FROM utility_logs l JOIN utility_rates r ON l.utility_type = r.meter_type WHERE l.log_date LIKE ?");
+$res->execute([$currentMonth . '%']);
+while ($row = $res->fetch()) { $totalCost += ($row['reading_value'] * $row['price_per_unit']); }
 ?>
 
 ">
@@ -113,60 +118,35 @@ while($row = $res->fetchArray(SQLITE3_ASSOC)) { $totalCost += ($row['reading_val
 
 
 <div class="container">
-    <a href="dashboard_full.php" class="back">← <?= $t['back'] ?></a>
-    <h2><?= $t['title'] ?></h2>
+    <h2><?= htmlspecialchars($t['title']) ?></h2>
     <?= $msg ?>
-    
-    <!-- Invoer Formulier (A) -->
     <form method="POST">
-        <div class="grid">
-            <div>
-                <label><?= $t['meter'] ?></label>
-                <select name="meter_id" id="meter_id" required onchange="updateForm()">
-                    <option value="0">-- Select --</option>
-                    <?php foreach($meters as $m): ?>
-                    <option value="<?= $m['id'] ?>" data-type="<?= $m['meter_type'] ?>" data-unit="<?= $m['unit'] ?>"><?= $m['meter_type'] ?> (<?= $m['location'] ?>)</option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div>
-                <label><?= $t['val'] ?></label>
-                <input type="number" step="any" name="reading_value" required placeholder="0.00">
-            </div>
-        </div>
-        <input type="hidden" name="utility_type" id="utility_type">
-        <input type="hidden" name="unit" id="unit">
+        <label><?= $t['meter'] ?></label>
+        <select name="meter_id" required>
+            <?php foreach ($meters as $m): ?>
+                <option value="<?= (int)$m['id'] ?>"><?= htmlspecialchars($m['meter_type'] . ' - ' . $m['location']) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <input type="hidden" name="utility_type" value="Electricity">
+        <input type="hidden" name="unit" value="kWh">
+        <label><?= $t['val'] ?></label>
+        <input type="text" name="reading_value" required>
         <button type="submit"><?= $t['submit'] ?></button>
     </form>
 
-    <!-- Stats (B & C) -->
-    <div class="grid" style="margin-top:30px;">
-        <div class="card">
-            <h3><?= $t['total_cost'] ?></h3>
-            <div class="val">€ <?= number_format($totalCost, 2) ?></div>
-            <small><?= date('F Y') ?></small>
-        </div>
-        <div class="card" style="border-color:#e67e22;">
-            <h3>Status</h3>
-            <div class="val" style="color:green;">OK</div>
-            <small>Geen kritieke alerts</small>
-        </div>
-    </div>
-
-    <!-- Grafiek (D) -->
-    <div style="margin-top:30px;">
-        <h3><?= $t['chart'] ?></h3>
-        <canvas id="usageChart" height="100"></canvas>
-    </div>
+    <h3 style="margin-top:30px;"><?= $t['chart'] ?></h3>
+    <canvas id="chart"></canvas>
+    <p style="margin-top:20px;"><?= $t['total_cost'] ?>: €<?= number_format($totalCost, 2) ?></p>
+    <a href="dashboard_full.php" class="back"><?= $t['back'] ?></a>
 </div>
 
 <script>
-function updateForm(){
-    var s = document.getElementById('meter_id');
-    var opt = s.options[s.selectedIndex];
-    if(opt.value>0){
-        document.getElementById('utility_type').value = opt.getAttribute('data-type');
-        document.getElementById('unit').value = opt.getAttribute('data-unit');
+const ctx = document.getElementById('chart');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: <?= $chartLabelsJson ?>,
+        datasets: Object.entries(<?= $chartDataJson ?>).map(([k, v]) => ({ label: k, data: v, tension: 0.3 }))
     }
 }
 window.onload = function(){

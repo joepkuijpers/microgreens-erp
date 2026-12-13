@@ -171,6 +171,7 @@ return [
 'free' => 'libre',
 'total_capacity' => 'Capacité totale',
 'occupied' => 'occupé',
+'rack_status' => 'Statut',
 'positions' => 'emplacements',
 'total' => 'Total',
 'shelf' => 'Étagère',
@@ -1591,6 +1592,23 @@ return [
     'b34_d_admin_time' => 'Temps administratif (interne)',
     'grp_home' => 'Accueil',
 
+    'b36_intro' => 'Durée de conservation HACCP = 24 mois après la date d’origine. Les données expirées ne sont pas supprimées physiquement (traçabilité).',
+'b36_col_table' => 'Tableau',
+'b36_col_total' => 'Total',
+'b36_col_active' => 'Actif',
+'b36_col_expired' => 'Expiré',
+'b36_col_nodate' => 'Sans date',
+'b36_col_lastexp' => 'Dernière expiration',
+'b35_new' => 'Nouvel événement de rappel',
+'b35_reason' => 'Motif',
+'b35_create_trace' => 'Créer + tracer en arrière',
+'b35_events' => 'Événements',
+'b35_col_initiation' => 'Initiation',
+'b35_col_status' => 'Statut',
+'b35_col_trace' => 'Tracer',
+    'grp_home' => 'Accueil',
+	'module_b35' => 'Rappel',
+  'module_b36' => 'Conservation HACCP',
 
 
 

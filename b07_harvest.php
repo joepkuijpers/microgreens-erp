@@ -1,5 +1,9 @@
 <?php
 require_once __DIR__ . '/app/includes/auth.php';
+auth_require_login();
+auth_require_role('B07', 'view');
+
+require_once __DIR__ . '/app/includes/auth.php';
 require_once __DIR__ . '/app/includes/header.php';
 require_once __DIR__ . '/app/includes/audit.php';
 require_once __DIR__ . '/app/includes/organic_gate.php';

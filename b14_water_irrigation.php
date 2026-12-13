@@ -1,6 +1,10 @@
 <?php
+require_once __DIR__ . '/app/includes/auth.php';
+auth_require_login();
+auth_require_role('B14', 'view');
+
 error_reporting(E_ALL);
-ini_set('display_errors', 0); // Pi-regel: errors niet tonen, wel loggen
+ini_set('display_errors', 1); // tijdelijk: R44-bewijs
 ini_set('log_errors', 1);
 session_start();
 
@@ -10,10 +14,8 @@ $sdb->exec('PRAGMA foreign_keys=ON;');
 require_once __DIR__ . '/app/includes/header.php';
 $pageTitle = __('b14_water_title');
 
-// Actor uit auth (B17), fallback op sessie
 $actor = $_SESSION['user_name'] ?? 'Joep';
 
-// Taal
 $lang = $_SESSION['lang'] ?? 'nl';
 if (isset($_GET['lang'])) { $_SESSION['lang'] = $_GET['lang']; $lang = $_GET['lang']; }
 $T = [
@@ -24,7 +26,6 @@ $t = $T[$lang];
 $msg = "";
 $activeTab = $_GET['tab'] ?? 'water';
 
-// Grenswaarden
 $ph_min = 5.5; $ph_max = 6.5; $ec_max = 1.5;
 
 // Racklijst voor dropdowns (naam = waarde, consistent met production_batches.rack_id)
@@ -42,16 +43,12 @@ function derive_batch($sdb, $rack_id, $log_date, $log_time) {
            AND :ts BETWEEN pb.started_at AND COALESCE(pb.completed_at, datetime('now','localtime'))
          ORDER BY pb.started_at DESC LIMIT 2"
     );
-    $stmt->bindValue(':rack', $rack_id, SQLITE3_TEXT);
-    $stmt->bindValue(':ts', $ts, SQLITE3_TEXT);
-    $codes = [];
-    $r = $stmt->execute();
-    while ($row = $r->fetchArray(SQLITE3_ASSOC)) { $codes[] = $row['batch_code']; }
+    $stmt->execute([':rack' => $rack_id, ':ts' => $ts]);
+    $codes = $stmt->fetchAll(PDO::FETCH_COLUMN);
     if (empty($codes)) return ['code'=>'', 'multi'=>false];
     return ['code'=>$codes[0], 'multi'=>count($codes) > 1];
 }
 
-// --- VERWERKEN FORMULIER ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($_POST['type'] === 'water') {
         $stmt = $sdb->prepare("INSERT INTO water_measurements

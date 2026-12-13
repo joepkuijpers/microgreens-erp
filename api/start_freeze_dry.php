@@ -24,7 +24,7 @@ if (!$input || !isset($input['output_id']) || !isset($input['machine_id'])) {
 }
 
 try {
-    $db = new PDO("sqlite:" . __DIR__ . '/../database/MicrogreensERP_Development.sqlite');
+    require_once __DIR__ . '/../app/db_connect.php';   // $db = PDO via ERP_ENV
     $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
     $result = b08_start_process(

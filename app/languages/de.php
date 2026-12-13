@@ -52,6 +52,7 @@ return [
     'positions'            => 'Plätze',
     'rack_capacity'        => 'Regalkapazität',
     'rack_tray_capacity'   => 'Regal-/Tablettkapazität',
+    'rack_status' => 'Status',   
     'shelf'                => 'Brett',
     'total'                => 'Gesamt',
     'total_capacity'       => 'Gesamtkapazität',
@@ -1537,6 +1538,23 @@ return [
     'b34_d_admin_time' => 'Verwaltungszeit (intern)',
     'grp_home' => 'Start',
 
+    'b36_intro' => 'HACCP-Aufbewahrungsfrist = 24 Monate nach Ursprungsdatum. Abgelaufene Daten werden nicht physisch gelöscht (Rückverfolgbarkeit).',
+'b36_col_table' => 'Tabelle',
+'b36_col_total' => 'Gesamt',
+'b36_col_active' => 'Aktiv',
+'b36_col_expired' => 'Abgelaufen',
+'b36_col_nodate' => 'Kein Datum',
+'b36_col_lastexp' => 'Letzter Ablauf',
+'b35_new' => 'Neues Rückruf-Ereignis',
+'b35_reason' => 'Grund',
+'b35_create_trace' => 'Erstellen + rückwärts verfolgen',
+'b35_events' => 'Ereignisse',
+'b35_col_initiation' => 'Einleitung',
+'b35_col_status' => 'Status',
+'b35_col_trace' => 'Verfolgen',
+    'grp_home' => 'Start',
+'module_b35' => 'Rückruf',
+'module_b36' => 'HACCP-Aufbewahrung',
 
 
 

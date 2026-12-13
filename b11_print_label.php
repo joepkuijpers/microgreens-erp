@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/app/includes/auth.php';
+auth_require_login();
+auth_require_role('B11', 'view');
+
 /**
  * B11 - Print Label Generator
  * Doel: Printvriendelijk label met QR-code voor traceability.

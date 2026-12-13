@@ -27,7 +27,7 @@ body {
     left: 0;
     top: 0;
     width: 230px;
-    height: 100vh;
+    min-height: 100vh;
     background: var(--green-dark);
     color: white;
     padding: 20px;

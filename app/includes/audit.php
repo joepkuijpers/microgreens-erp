@@ -20,6 +20,23 @@
  *
  * @return int Inserted audit event ID.
  */
+
+/**
+ * auditLog — schrijft één audit-regel en geeft diens ID terug.
+ * @param PDO     $db            Actieve connectie; ALTijd expliciet doorgegeven (R8).
+ * @param string  $eventType     Categorie, bijv. 'BATCH_STATUS'.
+ * @param string  $entityType    Entiteit/tabel, bijv. 'production_batches'.
+ * @param int     $entityId      PK van de entiteit; MOET > 0 (anders InvalidArgumentException).
+ * @param string  $action        Werkwoord: 'CREATE' / 'UPDATE' / 'DELETE'.
+ * @param ?string $reason        Vrije toelichting; null = geen.
+ * @param ?array  $beforeData    Kolom=>waarde vóór mutatie (JSON).
+ * @param ?array  $afterData     Kolom=>waarde ná mutatie (JSON).
+ * @param ?string $referenceType Koppeling naar andere entiteit (optioneel).
+ * @param ?int    $referenceId   PK van die referentie (optioneel).
+ * @return int                   ID van de ingevoegde audit-regel.
+ * Contract: FK op referentiekolommen is bewust ZACHT (R18-geest).
+ */
+
 function auditLog(
     PDO $db,
     string $eventType,

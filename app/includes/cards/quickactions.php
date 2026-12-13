@@ -1,6 +1,6 @@
 <div class="card">
 
-<a class="button" href="add_batch_form.php">
+<a class="button" href="b01_batch.php"></a>
     🌱 <?= __('new_batch') ?>
 </a>
 

@@ -1,6 +1,9 @@
 <?php
+<<<<<<< Updated upstream
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
+=======
+>>>>>>> Stashed changes
 header('Cache-Control: no-cache, no-store, must-revalidate');
 header('Pragma: no-cache');
 header('Expires: 0');
@@ -30,6 +33,7 @@ if (file_exists(__DIR__ . '/language.php')) {
 }
 
 require_once __DIR__ . '/config.php';
+<<<<<<< Updated upstream
 $dbPath = ERP_DB;
 if (!file_exists($dbPath)) { die("DB niet gevonden: " . $dbPath); }
 try {
@@ -39,6 +43,25 @@ try {
     $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 } catch (PDOException $e) { die("DB Error: " . $e->getMessage()); }
 
+=======
+
+function db(): PDO {
+    static $pdo = null;
+    if ($pdo === null) {
+        $dbPath = ERP_DB;
+        if (!file_exists($dbPath)) { die("DB niet gevonden: " . $dbPath); }
+        try {
+            $pdo = new PDO("sqlite:" . $dbPath);
+            $pdo->exec("PRAGMA foreign_keys=ON;");
+            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+        } catch (PDOException $e) { die("DB Error: " . $e->getMessage()); }
+    }
+    return $pdo;
+}
+$db = db();
+
+>>>>>>> Stashed changes
 $wdStatus = 'ok';
 $wdMsg = '';
 try {
@@ -84,10 +107,20 @@ $modules = [
 ['id'=>'B29','file'=>'b29_quarantine.php','key'=>'module_b29'],
 ['id'=>'B30','file'=>'b30_status.php','key'=>'module_b30'],
 ['id'=>'B31','file'=>'b31_archive.php','key'=>'module_b31'],
+<<<<<<< Updated upstream
 ['id'=>'B34','file'=>'b34_all_modules.php','key'=>'module_b34'],
 ];
 $group_map=['dashboard.php'=>'home','b01_batch.php'=>'prod','b02_germination.php'=>'prod','b07_harvest.php'=>'prod','b08_freeze_dry.php'=>'prod','b09_packaging.php'=>'prod','b20_waste.php'=>'prod','b29_quarantine.php'=>'prod','b03_growth_chamber.php'=>'teelt','b06_climate_monitoring.php'=>'teelt','b04_lighting.php'=>'teelt','b10_sensor_sync.php'=>'teelt','b14_water_irrigation.php'=>'teelt','b15_substrate.php'=>'teelt','b12_cleaning.php'=>'kwal','b22_maintenance.php'=>'kwal','b23_sops.php'=>'kwal','b09_sale.php'=>'verkoop','b19_financials.php'=>'verkoop','b24_sales_analytics.php'=>'verkoop','b25_customer_feedback.php'=>'verkoop','b21_logistics.php'=>'log','b16_task_scheduler.php'=>'log','b17_staff.php'=>'log','b13_energy.php'=>'bedrijf','b18_suppliers.php'=>'bedrijf','b26_system_settings.php'=>'bedrijf','b27_api_integrations.php'=>'bedrijf','b28_watchdog.php'=>'watch','b30_status.php'=>'watch','b31_archive.php'=>'bedrijf','b33_racks.php'=>'teelt','b34_all_modules.php'=>'watch',];
 $group_meta=['prod'=>['📦','grp_prod'],'teelt'=>['🌱','grp_teelt'],'kwal'=>['🧼','grp_kwal'],'verkoop'=>['💰','grp_verkoop'],'log'=>['🚚','grp_log'],'bedrijf'=>['🏢','grp_bedrijf'],'watch'=>['🔔','grp_watch']];
+=======
+['id'=>'B33','file'=>'b33_racks.php','key'=>'module_b33'],
+['id'=>'B34','file'=>'b34_all_modules.php','key'=>'module_b34'],
+['id'=>'B35','file'=>'b35_recall.php','key'=>'module_b35'],
+['id'=>'B36','file'=>'b36_retention.php','key'=>'module_b36'],
+];
+$group_map=['dashboard.php'=>'home','b01_batch.php'=>'prod','b02_germination.php'=>'prod','b07_harvest.php'=>'prod','b08_freeze_dry.php'=>'prod','b09_packaging.php'=>'prod','b20_waste.php'=>'prod','b29_quarantine.php'=>'prod','b03_growth_chamber.php'=>'teelt','b06_climate_monitoring.php'=>'teelt','b04_lighting.php'=>'teelt','b10_sensor_sync.php'=>'teelt','b14_water_irrigation.php'=>'teelt','b15_substrate.php'=>'teelt','b12_cleaning.php'=>'kwal','b22_maintenance.php'=>'kwal','b23_sops.php'=>'kwal','b09_sale.php'=>'verkoop','b19_financials.php'=>'verkoop','b24_sales_analytics.php'=>'verkoop','b25_customer_feedback.php'=>'verkoop','b21_logistics.php'=>'log','b16_task_scheduler.php'=>'log','b17_staff.php'=>'log','b13_energy.php'=>'bedrijf','b18_suppliers.php'=>'bedrijf','b26_system_settings.php'=>'bedrijf','b27_api_integrations.php'=>'bedrijf','b28_watchdog.php'=>'watch','b30_status.php'=>'watch','b31_archive.php'=>'bedrijf','b33_racks.php'=>'teelt','b34_all_modules.php'=>'watch','b35_recall.php'=>'bedrijf','b36_retention.php'=>'bedrijf',];
+$group_meta=['prod'=>['🌱','grp_prod'],'teelt'=>['🌿','grp_teelt'],'kwal'=>['✅','grp_kwal'],'verkoop'=>['💶','grp_verkoop'],'log'=>['🚚','grp_log'],'bedrijf'=>['⚙️','grp_bedrijf'],'watch'=>['🚨','grp_watch'],];
+>>>>>>> Stashed changes
 $pageTitle = $pageTitle ?? 'ERP';
 ?>
 <!DOCTYPE html><html lang="<?php echo htmlspecialchars($languageCode); ?>"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -151,8 +184,13 @@ input[type="date"]::-webkit-calendar-picker-indicator{opacity:.6;}
 .flash-info    { background: #eaf2fb; color: #1d4ed8; border-color: #1d4ed8; }
 </style>
 </head><body>
+<<<<<<< Updated upstream
 <nav class="sidebar"><div class="sidebar-header"><a href="dashboard.php" style="display:block;text-align:center;"><img class="brand-logo" src="assets/logo.png" alt="Microgreens ERP" style="width:90%;max-width:160px;height:auto;background:#fff;border-radius:10px;padding:8px;"></a><div class="phase-legend"><a href="b01_batch.php" class="pl-gezaaid" title="Gezaaid → B01 Batch"></a><a href="b02_germination.php" class="pl-gekiemd" title="Gekiemd → B02 Kiem"></a><a href="b03_growth_chamber.php" class="pl-groei" title="Groei → B03 Groeifase"></a><a href="b07_harvest.php" class="pl-geoogst" title="Geoogst → B07 Oogst"></a><a href="b08_freeze_dry.php" class="pl-gevriesdroogd" title="Gevriesdroogd → B08 Vriesdrogen"></a><a href="b09_packaging.php" class="pl-verpakt" title="Verpakt → B11 Verpakking"></a><a href="b09_sale.php" class="pl-verkoop" title="Verkoop → B09 Verkoop"></a></div></div>
 <?php $cur=basename($_SERVER["PHP_SELF"]); $byGroup=[]; foreach($modules as $m){$g=$group_map[$m["file"]]??"other"; $byGroup[$g][]=$m;} ?>
+=======
+<nav class="sidebar"><div class="sidebar-header"><a href="dashboard.php" style="display:block;text-align:center;"><img class="brand-logo" src="assets/logo.png" alt="Microgreens ERP" style="width:90%;max-width:160px;height:auto;background:#fff;border-radius:10px;padding:8px;"></a><div class="phase-legend"><a href="b01_batch.php" class="pl-gezaaid" title="Gezaaid ?' B01 Batch"></a><a href="b02_germination.php" class="pl-gekiemd" title="Gekiemd ?' B02 Kiem"></a><a href="b03_growth_chamber.php" class="pl-groei" title="Groei ?' B03 Groeifase"></a><a href="b07_harvest.php" class="pl-geoogst" title="Geoogst ?' B07 Oogst"></a><a href="b08_freeze_dry.php" class="pl-gevriesdroogd" title="Gevriesdroogd ?' B08 Vriesdrogen"></a><a href="b09_packaging.php" class="pl-verpakt" title="Verpakt ?' B11 Verpakking"></a><a href="b09_sale.php" class="pl-verkoop" title="Verkoop ?' B09 Verkoop"></a></div></div>
+<?php $cur=basename($_SERVER["PHP_SELF"]); $byGroup=[]; foreach($modules as $m){if(!auth_user_can($m["id"],"view"))continue; $g=$group_map[$m["file"]]??"other"; $byGroup[$g][]=$m;} ?>
+>>>>>>> Stashed changes
 <ul class="nav-links">
 <?php if(isset($byGroup["home"])): foreach($byGroup["home"] as $m): ?>
 <li><a href="<?php echo $m["file"]; ?>" class="<?php echo $cur===$m["file"]?"active":""; ?>"><?php echo __($m["key"]); ?></a></li>
@@ -181,8 +219,14 @@ input[type="date"]::-webkit-calendar-picker-indicator{opacity:.6;}
 <div class="main-content"><header class="top-header">
 <h1 class="page-title"><?php echo htmlspecialchars($pageTitle); ?></h1>
 <div style="display:flex;align-items:center">
+<<<<<<< Updated upstream
 <?php if($wdStatus==='critical'): ?><a href="b28_watchdog.php" class="watchdog-indicator wd-critical">🔴 Kritiek</a>
 <?php elseif($wdStatus==='warning'): ?><a href="b28_watchdog.php" class="watchdog-indicator wd-warning">⚠ Waarschuwing</a>
 <?php else: ?><a href="b28_watchdog.php" class="watchdog-indicator wd-ok">✓ OK</a><?php endif; ?>
+=======
+<?php if($wdStatus==='critical'): ?><a href="b28_watchdog.php" class="watchdog-indicator wd-critical">🚨 Kritiek</a>
+<?php elseif($wdStatus==='warning'): ?><a href="b28_watchdog.php" class="watchdog-indicator wd-warning">?  Waarschuwing</a>
+<?php else: ?><a href="b28_watchdog.php" class="watchdog-indicator wd-ok">? OK</a><?php endif; ?>
+>>>>>>> Stashed changes
 <div class="lang-switch"><?php $talen = ['nl','en','de','fr','es','it']; foreach ($talen as $i => $t): ?><?= $i > 0 ? '|' : '' ?><a href="?lang=<?= $t ?>" class="<?= $languageCode===$t?'active':'' ?>"><?= strtoupper($t) ?></a><?php endforeach; ?></div>
 </div></header><main class="content-area">

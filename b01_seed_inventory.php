@@ -1,4 +1,8 @@
-<?php require_once __DIR__ . '/app/includes/header.php'; $pageTitle = __('module_b01'); ?>
+<?php
+require_once __DIR__ . '/app/includes/auth.php';
+auth_require_login();
+auth_require_role('B01', 'view');
+ require_once __DIR__ . '/app/includes/header.php'; $pageTitle = __('module_b01'); ?>
     <h2><?php echo __('seed_inventory_title'); ?></h2>
     <p><?php echo __('seed_inventory_description'); ?></p>
     

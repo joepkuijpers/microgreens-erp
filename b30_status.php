@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/app/includes/auth.php';
+auth_require_login();
+auth_require_role('B30', 'view');
+
 require_once __DIR__ . '/app/includes/header.php';
 
 $q = $db->query("

@@ -13,20 +13,25 @@ $next = ($lang == 'nl') ? 'en' : 'nl';
 $T = [
     'nl' => [
         't' => 'Dashboard', 'b' => 'Batches', 'o' => 'Oogst', 'c' => 'Reiniging', 'u' => 'Utility',
-        'w' => 'Systeem', 'ok' => 'Alles OK', 'warn' => 'Let op', 'u_msg' => 'Niet-gevalideerd: ',
+        'w' => 'Systeem', 'ok' => 'Alles OK', 'warn' => 'Let op',
         'sys_ok' => 'Alle systemen OK.', 'sys_det' => 'Geen lage voorraden, certificaten geldig, klimaat stabiel.',
-        'util_title' => 'Laatste Verbruik', 'util_sub' => 'Geen data gevonden.', 'clean_alert' => 'Reiniging niet gevalideerd: '
+        'clean_alert' => 'Reiniging niet gevalideerd: '
     ],
     'en' => [
         't' => 'Dashboard', 'b' => 'Batches', 'o' => 'Harvest', 'c' => 'Cleaning', 'u' => 'Utility',
-        'w' => 'System', 'ok' => 'All OK', 'warn' => 'Warning', 'u_msg' => 'Unvalidated: ',
+        'w' => 'System', 'ok' => 'All OK', 'warn' => 'Warning',
         'sys_ok' => 'All systems OK.', 'sys_det' => 'No low stock, valid certs, stable climate.',
-        'util_title' => 'Last Utility', 'util_sub' => 'No data found.', 'clean_alert' => 'Cleaning not validated: '
+        'clean_alert' => 'Cleaning not validated: '
     ]
 ];
-$t = $T[$lang];
+$lang_t = $T[$lang] ?? $T['nl'];;
 
-$db = new SQLite3($DB_PATH);
+// §20: SQLite3 op eigen variabele $sdb
+$sdb = new SQLite3($DB_PATH);
+$sdb->exec('PRAGMA foreign_keys=ON;');
+
+require_once __DIR__ . '/app/includes/header.php';
+$pageTitle = __('module_dashboard_full');
 
 require_once __DIR__ . '/app/includes/header.php';
 $pageTitle = __('module_dashboard_full');
@@ -35,28 +40,28 @@ $pageTitle = __('module_dashboard_full');
 $wd_alerts = [];
 $wd_status = 'ok';
 
-// 1. Inventory
-$res = @$db->query("SELECT name, quantity, unit FROM inventory WHERE quantity < 10");
+// 1. Inventory — kolom is item_name (niet name)
+$res = $sdb->query("SELECT item_name, quantity, unit FROM inventory WHERE quantity < 10 AND is_active = 1");
 if ($res) {
     while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
         $prefix = ($lang === 'nl') ? "! Lage voorraad: " : "! Low stock: ";
-        $wd_alerts[] = $prefix . $row['name'] . " (" . $row['quantity'] . " " . $row['unit'] . ")";
+        $wd_alerts[] = $prefix . $row['item_name'] . " (" . $row['quantity'] . " " . $row['unit'] . ")";
     }
 }
 
-// 2. Suppliers
-$res = @$db->query("SELECT name, certification_expiry FROM suppliers WHERE certification_expiry <= date('now', '+30 days')");
+// 2. Suppliers — kolom is certificate_expiry (niet certification_expiry)
+$res = $sdb->query("SELECT name, certificate_expiry FROM suppliers WHERE certificate_expiry <= date('now', '+30 days')");
 if ($res) {
     while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
-        $isExpired = strtotime($row['certification_expiry']) < time();
-        $statusTxt = $isExpired ? (($lang === 'nl') ? "VERLOPEN" : "EXPIRED") : (($lang === 'nl') ? "Verloopt soon" : "Expiring soon");
+        $isExpired = strtotime($row['certificate_expiry']) < time();
+        $statusTxt = $isExpired ? (($lang === 'nl') ? "VERLOPEN" : "EXPIRED") : (($lang === 'nl') ? "Verloopt binnenkort" : "Expiring soon");
         $prefix = ($lang === 'nl') ? "! Certificaat $statusTxt: " : "! Certificate $statusTxt: ";
         $wd_alerts[] = $prefix . $row['name'];
     }
 }
 
-// 3. Climate
-$res = @$db->query("SELECT room, temperature, humidity FROM measurements ORDER BY timestamp DESC LIMIT 5");
+// 3. Climate — tabel is climate_data (niet measurements), kolom is rack_id (geen room)
+$res = $sdb->query("SELECT rack_id, temperature, humidity FROM climate_data ORDER BY timestamp DESC LIMIT 5");
 if ($res) {
     while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
         $bad = false; $reasons = [];
@@ -67,19 +72,19 @@ if ($res) {
             $bad = true; $reasons[] = ($lang === 'nl' ? "RV:" : "RH:") . $row['humidity'] . "%";
         }
         if ($bad) {
-            $room = !empty($row['room']) ? $row['room'] : "?";
-            $prefix = ($lang === 'nl') ? "! Klimaat Kamer $room: " : "! Climate Room $room: ";
+            $rack = !empty($row['rack_id']) ? $row['rack_id'] : "?";
+            $prefix = ($lang === 'nl') ? "! Klimaat Rack $rack: " : "! Climate Rack $rack: ";
             $wd_alerts[] = $prefix . implode(', ', $reasons);
             break;
         }
     }
 }
 
-// 4. Cleaning (B12 Integration) - NIEUW!
-$res = @$db->query("SELECT object_type, object_name, product_name FROM cleaning_logs WHERE is_validated = 0 LIMIT 3");
+// 4. Cleaning
+$res = $sdb->query("SELECT object_type, object_name, product_name FROM cleaning_logs WHERE is_validated = 0 LIMIT 3");
 if ($res) {
     while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
-        $wd_alerts[] = $t['clean_alert'] . $row['object_type'] . " " . $row['object_name'] . " (" . $row['product_name'] . ")";
+        $wd_alerts[] = $lang_t['clean_alert'] . $row['object_type'] . " " . $row['object_name'] . " (" . $row['product_name'] . ")";
         $wd_status = 'warn';
     }
 }
@@ -87,29 +92,31 @@ if ($res) {
 if (!empty($wd_alerts)) $wd_status = 'warn';
 
 // --- DASHBOARD STATS ---
-$stats = ['b'=>0, 'o'=>0, 'c'=>0];
+$stats = ['b' => 0, 'o' => 0, 'c' => 0];
 $h_alerts = [];
 $st = 'ok';
 
-$r = @$db->query("SELECT COUNT(*) FROM production_batches WHERE status NOT IN ('COMPLETED','CANCELLED')");
-if($r) $stats['b'] = $r->fetchArray()[0];
+$r = $sdb->querySingle("SELECT COUNT(*) FROM production_batches WHERE status NOT IN ('COMPLETED','CANCELLED')");
+if ($r !== false) $stats['b'] = (int)$r;
 
-$r = @$db->query("SELECT COUNT(*) FROM production_outputs");
-if($r) $stats['o'] = $r->fetchArray()[0];
+$r = $sdb->querySingle("SELECT COUNT(*) FROM production_outputs");
+if ($r !== false) $stats['o'] = (int)$r;
 
-$r = @$db->query("SELECT COUNT(*) FROM cleaning_logs");
-if($r) $stats['c'] = $r->fetchArray()[0];
+$r = $sdb->querySingle("SELECT COUNT(*) FROM cleaning_logs");
+if ($r !== false) $stats['c'] = (int)$r;
 
-// Lokale alerts (voor de kleine dropdown)
-$r = @$db->query("SELECT object_type, object_name FROM cleaning_logs WHERE is_validated = 0 LIMIT 2");
-if($r) {
-    while($row = $r->fetchArray(SQLITE3_ASSOC)) {
-        $h_alerts[] = $t['clean_alert'] . $row['object_type'] . " " . $row['object_name'];
+// Utility laatste waarde
+$last_utility = $sdb->querySingle("SELECT reading_value FROM utility_logs ORDER BY log_date DESC, log_time DESC LIMIT 1");
+$last_utility_unit = $sdb->querySingle("SELECT unit FROM utility_logs ORDER BY log_date DESC, log_time DESC LIMIT 1");
+
+// Lokale alerts
+$r = $sdb->query("SELECT object_type, object_name FROM cleaning_logs WHERE is_validated = 0 LIMIT 2");
+if ($r) {
+    while ($row = $r->fetchArray(SQLITE3_ASSOC)) {
+        $h_alerts[] = $lang_t['clean_alert'] . $row['object_type'] . " " . $row['object_name'];
         $st = 'warn';
     }
 }
-
-$db->close();
 ?>
 
 ">
@@ -118,9 +125,7 @@ $db->close();
 
 <style>
 body{font-family:sans-serif;margin:0;background:#f4f6f8;color:#333;}
-header{background:#fff;border-bottom:1px solid #ddd;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;}
-h1{margin:0;font-size:18px;}
-.right{display:flex;gap:15px;align-items:center;}
+.right{display:flex;gap:15px;align-items:center;justify-content:flex-end;padding:10px 20px;}
 .lang{border:1px solid #ccc;padding:4px 8px;border-radius:4px;text-decoration:none;color:#333;font-size:13px;}
 .wd{position:relative;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:13px;}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
@@ -130,9 +135,8 @@ h1{margin:0;font-size:18px;}
 .ai{color:#c0392b;background:#fdedec;padding:4px;margin-top:4px;font-size:12px;border-left:3px solid #e74c3c;}
 .container{padding:20px;max-width:1200px;margin:0 auto;}
 .grid{display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:20px;}
-.card{background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 5px rgba(0,0,0,0.05);border-top:4px solid #3498db;text-align:center;}
-.card a { text-decoration: none; color: inherit; display: block; }
-.card a:hover { opacity: 0.9; }
+.card{background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 5px rgba(0,0,0,0.05);border-top:4px solid #3498db;text-align:center;text-decoration:none;color:inherit;display:block;}
+.card:hover{opacity:0.9;}
 .card h3{margin:0 0 10px;color:#7f8c8d;font-size:14px;text-transform:uppercase;}
 .val{font-size:28px;font-weight:bold;color:#2c3e50;}
 .wpanel{margin-top:30px;border:1px solid #ccc;padding:20px;border-radius:6px;background:#fff;}
@@ -159,51 +163,27 @@ li{margin-bottom:5px;}
                 <?php endif; ?>
             </div>
         </div>
-        <a href="?lang=<?= $next ?>" class="lang"><?= strtoupper($next) ?></a>
     </div>
 
 
 <div class="container">
     <div class="grid">
-        <!-- Card 1: Batches -->
-        <a href="b01_seed_inventory.php">
-        <div class="card"><h3><?= $t['b'] ?></h3><div class="val"><?= $stats['b'] ?></div></div>
-        </a>
-        
-        <!-- Card 2: Harvest -->
-        <a href="b07_harvest.php">
-        <div class="card" style="border-top-color:#27ae60;"><h3><?= $t['o'] ?></h3><div class="val"><?= $stats['o'] ?></div></div>
-        </a>
-        
-        <!-- Card 3: Cleaning -->
-        <a href="b12_cleaning.php">
-        <div class="card" style="border-top-color:#e67e22;"><h3><?= $t['c'] ?></h3><div class="val"><?= $stats['c'] ?></div></div>
-        </a>
-
-        <!-- Card 4: Utility -->
-        <a href="b13.php">
-        <div class="card" style="border-top-color:#8b5cf6;">
-            <h3><?= $t['u'] ?></h3>
-            <div class="val">
-                <?php
-                $uRes = @$db->querySingle("SELECT reading_value, unit FROM utility_logs ORDER BY log_date DESC, log_time DESC LIMIT 1", true); // Note: $db is closed, this needs fix or remove. 
-                // Fix: Re-open DB or remove dynamic content from static HTML part. 
-                // For safety, let's just show static text here as DB is closed above.
-                echo "-"; 
-                ?>
-            </div>
-            <div style="font-size:0.8rem;color:#666;margin-top:5px;">Utility</div>
-        </div>
+        <a class="card" href="b01_seed_inventory.php"><h3><?= $lang_t['b'] ?></h3><div class="val"><?= $stats['b'] ?></div></a>
+        <a class="card" href="b07_harvest.php" style="border-top-color:#27ae60;"><h3><?= $lang_t['o'] ?></h3><div class="val"><?= $stats['o'] ?></div></a>
+        <a class="card" href="b12_cleaning.php" style="border-top-color:#e67e22;"><h3><?= $lang_t['c'] ?></h3><div class="val"><?= $stats['c'] ?></div></a>
+        <a class="card" href="b13_utility.php" style="border-top-color:#8b5cf6;">
+            <h3><?= $lang_t['u'] ?></h3>
+            <div class="val"><?= ($last_utility !== false && $last_utility !== null) ? number_format((float)$last_utility, 2, ',', '.') : '-' ?></div>
+            <div style="font-size:0.8rem;color:#666;margin-top:5px;"><?= $last_utility_unit ?: 'Utility' ?></div>
         </a>
     </div>
 
-    <!-- Watchdog Panel -->
     <div class="wpanel">
         <h4>Watchdog (B28) <span style="color: <?= $wd_status=='ok'?'green':'orange' ?>;">●</span></h4>
         <?php if (empty($wd_alerts)): ?>
             <p style="color:green; margin:0;">
-                <strong><?= $t['sys_ok'] ?></strong><br>
-                <small style="color:#666;"><?= $t['sys_det'] ?></small>
+                <strong><?= $lang_t['sys_ok'] ?></strong><br>
+                <small style="color:#666;"><?= $lang_t['sys_det'] ?></small>
             </p>
         <?php else: ?>
             <ul style="color:#c0392b;">

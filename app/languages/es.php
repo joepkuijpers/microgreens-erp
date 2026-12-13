@@ -52,6 +52,7 @@ return [
     'positions'            => 'posiciones',
     'rack_capacity'        => 'Capacidad de estanterías',
     'rack_tray_capacity'   => 'Capacidad estantería / bandeja',
+    'rack_status' => 'Estado',
     'shelf'                => 'Estante',
     'total'                => 'Total',
     'total_capacity'       => 'Capacidad total',
@@ -1540,6 +1541,23 @@ return [
     'b34_d_admin_time' => 'Tiempo administrativo (interno)',
     'grp_home' => 'Inicio',
 
+    'b36_intro' => 'Plazo de conservación HACCP = 24 meses tras la fecha de origen. Los datos caducados no se eliminan físicamente (trazabilidad).',
+'b36_col_table' => 'Tabla',
+'b36_col_total' => 'Total',
+'b36_col_active' => 'Activo',
+'b36_col_expired' => 'Caducado',
+'b36_col_nodate' => 'Sin fecha',
+'b36_col_lastexp' => 'Último vencimiento',
+'b35_new' => 'Nuevo evento de retirada',
+'b35_reason' => 'Motivo',
+'b35_create_trace' => 'Crear + rastrear hacia atrás',
+'b35_events' => 'Eventos',
+'b35_col_initiation' => 'Inicio',
+'b35_col_status' => 'Estado',
+'b35_col_trace' => 'Rastrear',
+    'grp_home' => 'Inicio',
+   	'module_b35' => 'Retirada',
+    'module_b36' => 'Retención HACCP',
 
 
 
