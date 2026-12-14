@@ -15,3 +15,4 @@ if (!defined('ERP_ROOT')) {
 
     define('ERP_KDRIVE', 'C:/Users/joepk/kDrive Joep Kuijpers/GoeiGroen/ERP_backup');
 }
+require_once __DIR__ . '/db_connection.php';
