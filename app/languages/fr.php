@@ -1609,7 +1609,7 @@ return [
     'grp_home' => 'Accueil',
 	'module_b35' => 'Rappel',
   'module_b36' => 'Conservation HACCP',
-
+'module_b37' => 'Mesures Brix'
 
 
 ];

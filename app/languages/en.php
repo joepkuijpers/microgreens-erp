@@ -1554,7 +1554,7 @@ return array (
     'grp_home' => 'Home',
     'module_b35' => 'Recall',
     'module_b36' => 'HACCP retention',    
-
+'module_b37' => 'Brix measurements',
 
 
 

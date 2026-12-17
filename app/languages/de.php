@@ -1555,7 +1555,7 @@ return [
     'grp_home' => 'Start',
 'module_b35' => 'Rückruf',
 'module_b36' => 'HACCP-Aufbewahrung',
-
+'module_b37' => 'Brix-Messungen',
 
 
 ];

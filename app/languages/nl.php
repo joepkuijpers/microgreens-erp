@@ -1556,7 +1556,7 @@ return array (
     'module_b35' => 'Recall',
      'module_b36' => 'HACCP retention',
     'grp_home' => 'Start',
-
+'module_b37' => 'Brix-metingen',
 
 
 

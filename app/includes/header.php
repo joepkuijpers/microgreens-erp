@@ -75,7 +75,7 @@ $modules = [
 ['id'=>'B20','file'=>'b20_waste.php','key'=>'module_b20'],
 ['id'=>'B21','file'=>'b21_logistics.php','key'=>'module_b21'],
 ['id'=>'B22','file'=>'b22_maintenance.php','key'=>'module_b22'],
-['id'=>'B23','file'=>'b23_sops.php','key'=>'module_b23'],
+['id'=>'B23','file'=>'b23_sops.php','key'=>'module_b23'],'brix_measurement_details.php'=>'kwal',
 ['id'=>'B24','file'=>'b24_sales_analytics.php','key'=>'module_b24'],
 ['id'=>'B25','file'=>'b25_customer_feedback.php','key'=>'module_b25'],
 ['id'=>'B26','file'=>'b26_system_settings.php','key'=>'module_b26'],
@@ -87,6 +87,7 @@ $modules = [
 ['id'=>'B34','file'=>'b34_all_modules.php','key'=>'module_b34'],
 ['id'=>'B35','file'=>'b35_recall.php','key'=>'module_b35'],
 ['id'=>'B36','file'=>'b36_retention.php','key'=>'module_b36'],
+['id'=>'B37','file'=>'brix_measurement_details.php','key'=>'module_b37'],
 ];
 $group_map=['dashboard.php'=>'home','b01_batch.php'=>'prod','b02_germination.php'=>'prod','b07_harvest.php'=>'prod','b08_freeze_dry.php'=>'prod','b09_packaging.php'=>'prod','b20_waste.php'=>'prod','b29_quarantine.php'=>'prod','b03_growth_chamber.php'=>'teelt','b06_climate_monitoring.php'=>'teelt','b04_lighting.php'=>'teelt','b10_sensor_sync.php'=>'teelt','b14_water_irrigation.php'=>'teelt','b15_substrate.php'=>'teelt','b12_cleaning.php'=>'kwal','b22_maintenance.php'=>'kwal','b23_sops.php'=>'kwal','b09_sale.php'=>'verkoop','b19_financials.php'=>'verkoop','b24_sales_analytics.php'=>'verkoop','b25_customer_feedback.php'=>'verkoop','b21_logistics.php'=>'log','b16_task_scheduler.php'=>'log','b17_staff.php'=>'log','b13_energy.php'=>'bedrijf','b18_suppliers.php'=>'bedrijf','b26_system_settings.php'=>'bedrijf','b27_api_integrations.php'=>'bedrijf','b28_watchdog.php'=>'watch','b30_status.php'=>'watch','b31_archive.php'=>'bedrijf','b33_racks.php'=>'teelt','b34_all_modules.php'=>'watch','b35_recall.php'=>'bedrijf','b36_retention.php'=>'bedrijf',];
 $group_meta=['prod'=>['📦','grp_prod'],'teelt'=>['🌱','grp_teelt'],'kwal'=>['🧼','grp_kwal'],'verkoop'=>['💰','grp_verkoop'],'log'=>['🚚','grp_log'],'bedrijf'=>['🏢','grp_bedrijf'],'watch'=>['🔔','grp_watch']];

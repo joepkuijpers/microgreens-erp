@@ -1558,7 +1558,7 @@ return [
     'grp_home' => 'Inicio',
    	'module_b35' => 'Retirada',
     'module_b36' => 'Retención HACCP',
-
+'module_b37' => 'Mediciones Brix',
 
 
 ];

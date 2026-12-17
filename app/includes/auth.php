@@ -333,7 +333,8 @@ function module_roles(string $id): array
         'B34'  => ['admin'=>2,'operator'=>1,'viewer'=>1],
         'B35'  => ['admin'=>2,'operator'=>0,'viewer'=>0],
         'B36'  => ['admin'=>2,'operator'=>0,'viewer'=>0],
-    ];
+	'B37'  => ['admin'=>2,'operator'=>2,'viewer'=>1],    
+];
     return $m[$id] ?? ['admin'=>2];
 }
 
