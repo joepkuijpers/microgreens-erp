@@ -140,7 +140,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'harve
 // --- ACTIEVE BATCHES ---
 $available_batches = [];
 try {
-    $stmt = $db->query("SELECT id, batch_code, crop_type, started_at, rack_id, track_color FROM production_batches WHERE status = 'ACTIEF' AND current_phase >= 5 ORDER BY started_at DESC");
+    $stmt = $db->query("SELECT p.id, p.batch_code, p.crop_type, p.started_at, p.rack_id, p.track_color, r.name AS rack_name FROM production_batches p LEFT JOIN racks r ON r.id = p.rack_id WHERE p.status = 'ACTIEF' AND p.current_phase >= 5 ORDER BY p.started_at DESC");
     $available_batches = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) { /* leeg */ }
 ?>
@@ -165,7 +165,7 @@ try {
             <select name="batch_id" required style="width:100%; padding:10px; border:1px solid #ddd; border-radius:4px;">
                 <option value="">-- <?php echo __('b07_choose_batch'); ?> --</option>
                 <?php foreach ($available_batches as $b): ?>
-                    <option value="<?php echo (int)$b['id']; ?>"><?php echo trackEmoji($b['track_color'] ?? null); ?><?php echo htmlspecialchars($b['batch_code']); ?> — <?php echo htmlspecialchars($b['crop_type']); ?> (<?php echo htmlspecialchars($b['rack_id']); ?>)</option>
+                    <option value="<?php echo (int)$b['id']; ?>"><?php echo trackEmoji($b['track_color'] ?? null); ?><?php echo htmlspecialchars($b['batch_code']); ?> — <?php echo htmlspecialchars($b['crop_type']); ?> (<?php echo htmlspecialchars($b['rack_name'] ?? ('rack #' . $b['rack_id'])); ?>)</option>
                 <?php endforeach; ?>
             </select>
         </div>
