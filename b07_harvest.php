@@ -110,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'harve
             }
 
             // 6. Batchstatus
-            $db->prepare("UPDATE production_batches SET status = 'HARVESTED', actual_quantity = ?, completed_at = datetime('now') WHERE id = ?")
+            $db->prepare("UPDATE production_batches SET status = 'AFGEROND', actual_quantity = ?, completed_at = datetime('now') WHERE id = ?")
                ->execute([$total, $batch_id]);
 
             $registrationTime = round(microtime(true) - $t0, 3);
@@ -140,7 +140,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'harve
 // --- ACTIEVE BATCHES ---
 $available_batches = [];
 try {
-    $stmt = $db->query("SELECT id, batch_code, crop_type, started_at, rack_id, track_color FROM production_batches WHERE status IN ('GROWING','READY_TO_HARVEST') ORDER BY started_at DESC");
+    $stmt = $db->query("SELECT id, batch_code, crop_type, started_at, rack_id, track_color FROM production_batches WHERE status = 'ACTIEF' AND current_phase >= 5 ORDER BY started_at DESC");
     $available_batches = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) { /* leeg */ }
 ?>
