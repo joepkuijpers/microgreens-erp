@@ -140,8 +140,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $hi = $hrow->fetch(PDO::FETCH_ASSOC);
             $finame = $hi ? $hi['product_name'] : 'Freeze-dried';
             $fharv = $hi ? (int)$hi['harvest_id'] : 0;
-            $fins = $db->prepare("INSERT INTO finished_inventory (harvest_id, product_name, weight_grams, status, output_type) VALUES (:h, :p, :w, 'AVAILABLE', 'FREEZE_DRY')");
-            $fins->execute([':h' => $fharv, ':p' => $finame, ':w' => $final_weight]);
+            $fins = $db->prepare("INSERT INTO finished_inventory (harvest_id, product_name, weight_grams, status, output_type, production_batch_id) VALUES (:h, :p, :w, 'AVAILABLE', 'FREEZE_DRY', :pb)");
+            $fins->execute([':h' => $fharv, ':p' => $finame, ':w' => $final_weight, ':pb' => $proc['batch_id']]);
             $regTime = round(microtime(true) - $t0, 3);
             auditLog($db, 'B08_FREEZE_DRY', 'freeze_dry_processes', $process_id, 'COMPLETE_CYCLE', 'Vriesdroogcyclus voltooid', null, ['operator' => $operator, 'final_weight_g' => $final_weight, 'water_removed_g' => $water, 'reg_time' => $regTime, 'active_interaction_ms' => $activeInteraction, 'screen_availability_ms' => $screenAvailability]);
             $db->commit();
