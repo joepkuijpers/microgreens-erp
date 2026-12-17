@@ -94,6 +94,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'harve
             $harvestId = (int)$db->lastInsertId();
 
             // 5. Per tak: production_output + finished_inventory
+            //    P-H1: production_batch_id expliciet gevuld (049-restpunt).
+            //    De waarde is $batch_id: $germId is zojuist opgehaald met
+            //    WHERE production_batch_id = $batch_id (zie stap 3).
             foreach ($alloc as $key => $grams) {
                 $otype = $branchOutputType[$key];
                 $istat = $branchInvStatus[$key];
@@ -102,8 +105,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'harve
                 $po = $db->prepare("INSERT INTO production_outputs (batch_id, output_type, quantity, unit, status, notes, track_color) VALUES (?, ?, ?, 'g', 'REGISTERED', ?, ?)");
                 $po->execute([$batch_id, $otype, $grams, $notes, $outColor]);
 
-                $fi = $db->prepare("INSERT INTO finished_inventory (harvest_id, product_name, weight_grams, harvest_date, status, output_type) VALUES (?, ?, ?, date('now'), ?, ?)");
-                $fi->execute([$harvestId, $batch['crop_type'], $grams, $istat, $otype]);
+                $fi = $db->prepare("INSERT INTO finished_inventory (harvest_id, product_name, weight_grams, harvest_date, status, output_type, production_batch_id) VALUES (?, ?, ?, date('now'), ?, ?, ?)");
+                $fi->execute([$harvestId, $batch['crop_type'], $grams, $istat, $otype, $batch_id]);
             }
 
             // 6. Batchstatus

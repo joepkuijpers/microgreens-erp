@@ -11,10 +11,10 @@ auth_require_role('B11', 'view');
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
-$dbPath = __DIR__ . '/../database/MicrogreensERP_Live.sqlite';
-if (!file_exists($dbPath)) { die("DB niet gevonden"); }
+require_once __DIR__ . '/app/includes/config.php'; // geeft db() + correct absoluut ERP_DB
+$db = db();
 try {
-    $pdo = new PDO("sqlite:" . $dbPath);
+    $pdo = db();
 
 require_once __DIR__ . '/app/includes/header.php';
 $pageTitle = __('module_b11_print_label');
@@ -27,31 +27,56 @@ $error = '';
 
 if (!empty($label_code)) {
     try {
+        // EEN verpakking + eindproduct + batch (alleen echte kolommen)
         $stmt = $pdo->prepare("
-            SELECT 
-                pu.label_code, pu.package_type, pu.total_weight_g, pu.best_before_date, 
-                pu.organic_status_snapshot, pu.created_at,
-                pb.batch_code, pb.crop_type,
-                si.certificate_ref, si.organic_status as seed_organic_status
+            SELECT pu.id, pu.package_code, pu.total_weight_g, pu.expiry_date, pu.created_at,
+                   fi.product_name, fi.production_batch_id, pb.batch_code
             FROM packaging_units pu
-            JOIN production_batches pb ON pu.batch_id = pb.id
-            LEFT JOIN seed_inventory si ON pb.crop_type = si.crop_type 
-                AND si.organic_status = 'APPROVED'
-            WHERE pu.label_code = ?
+            JOIN finished_inventory fi ON fi.id = pu.finished_inventory_id
+            LEFT JOIN production_batches pb ON pb.id = fi.production_batch_id
+            WHERE pu.package_code = ?
             ORDER BY pu.created_at DESC LIMIT 1
         ");
         $stmt->execute([$label_code]);
         $data = $stmt->fetch(PDO::FETCH_ASSOC);
-        
         if (!$data) { $error = "Label niet gevonden."; }
     } catch (Exception $e) { $error = "Fout: " . $e->getMessage(); }
 }
 
-// Genereer QR Code Content (URL naar traceability of pure data string)
-// Voor nu: Een string die een scanner kan lezen met de kerninfo
+$organic = false;
+$crops = [];
+if ($data && $data['production_batch_id']) {
+    // Zaaipartijen van de batch (gemengd = meerdere) + certificaatstatus
+    $c = $pdo->prepare("
+        SELECT sl.variety, sl.organic_status, sl.certificate_number,
+               sl.certificate_valid_until, bm.quantity_used
+        FROM batch_materials bm
+        JOIN seed_inventory si ON si.id = bm.inventory_id
+        JOIN seed_lots sl       ON sl.id = si.seed_lot_id
+        WHERE bm.batch_id = ?
+    ");
+    $c->execute([$data['production_batch_id']]);
+    $crops = $c->fetchAll(PDO::FETCH_ASSOC);
+
+    // val-door-design: BIOLOGISCH alleen als ALLE partijen CERTIFIED + geldend certificaat
+    $today = date('Y-m-d');
+    $organic = $crops && !array_filter($crops, function ($r) use ($today) {
+        $valid = $r['certificate_valid_until'] !== null && $r['certificate_valid_until'] >= $today;
+        return !($r['organic_status'] === 'CERTIFIED' && $valid);
+    });
+
+    // HTML-sleutels doorrekenen naar echte kolommen (zodat HTML-onderaan werkt)
+    $data['label_code']   = $data['package_code'];
+    $data['crop_type']    = $data['product_name'];
+    $data['batch_code']   = $data['batch_code'] ?? '—';
+    $data['best_before_date'] = $data['expiry_date'];
+    $data['package_type'] = $data['product_name'];
+    $data['certificate_ref'] = $organic ? ($crops[0]['certificate_number'] ?? null) : null;
+}
+
 $qr_content = "";
 if ($data) {
-    $qr_content = "BATCH:{$data['batch_code']}\nPRODUCT:{$data['crop_type']}\nWEIGHT:{$data['total_weight_g']}g\nTHT:{$data['best_before_date']}\nORGANIC:{$data['organic_status_snapshot']}";
+    $qr_content = "LABEL:{$data['package_code']}\nPRODUCT:{$data['product_name']}\nWEIGHT:{$data['total_weight_g']}g\nTHT:{$data['expiry_date']}\nORGANIC:" . ($organic ? 'CERTIFIED' : 'CONVENTIONAL');
 }
 ?>
 
@@ -134,7 +159,7 @@ if ($data) {
     <div>
         <div class="header">
             <h1><?= htmlspecialchars($data['crop_type']) ?></h1>
-            <?php if ($data['organic_status_snapshot'] === 'APPROVED'): ?>
+            <?php if ($organic): ?>
                 <div class="organic-logo">🌱 BIOLOGISCH GETEELT</div>
                 <div style="font-size:10px;">Certificaat: <?= htmlspecialchars($data['certificate_ref'] ?? 'Niet gevonden') ?></div>
             <?php else: ?>
@@ -149,8 +174,8 @@ if ($data) {
         </div>
 
         <div class="details">
-            <div><span class="label-bold">THT Datum:</span> <span><?= date('d-m-Y', strtotime($data['best_before_date'])) ?></span></div>
-            <div><span class="label-bold">Verpakt op:</span> <span><?= date('d-m-Y', strtotime($data['created_at'])) ?></span></div>
+            <div><span class="label-bold">THT Datum:</span> <span><?= $data['best_before_date'] ? date('d-m-Y', strtotime($data['best_before_date'])) : '—' ?></span></div>
+            <div><span class="label-bold">Verpakt op:</span> <span><?= $data['created_at'] ? date('d-m-Y', strtotime($data['created_at'])) : '—' ?></span></div>
             <div><span class="label-bold">Verpakking:</span> <span><?= htmlspecialchars($data['package_type']) ?></span></div>
         </div>
     </div>

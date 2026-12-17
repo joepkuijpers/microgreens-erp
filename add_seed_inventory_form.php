@@ -6,7 +6,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $item_name = trim($_POST['item_name'] ?? '');
     $qty = (float)($_POST['quantity'] ?? 0);
     $unit = trim($_POST['unit'] ?? 'g');
-    $organic_status = $_POST['organic_status'] ?? 'UNKNOWN';
+$organic_status = $_POST['organic_status'] ?? 'PENDING';
     $exception = isset($_POST['no_supplier']);
     $supplier_id = $exception ? null : (int)($_POST['supplier_id'] ?? 0);
     $reason = $exception ? trim($_POST['no_supplier_reason'] ?? '') : null;
@@ -14,8 +14,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif (!$exception && $supplier_id <= 0) { $err = __('seed_err_supplier'); }
     elseif ($exception && $reason === '') { $err = __('seed_err_reason'); }
     else {
-        $st = $db->prepare("INSERT INTO inventory (item_name, category, quantity, unit, supplier_id, lot_number, expiration_date, purchase_date, organic_status, certificate_code, is_active, no_supplier_reason, registered_at, created_at) VALUES (?, 'seed', ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, datetime('now'), datetime('now'))");
-        $st->execute([$item_name, $qty, $unit, $supplier_id, trim($_POST['lot_number'] ?? '') ?: null, $_POST['expiration_date'] ?: null, $_POST['purchase_date'] ?: null, $organic_status, trim($_POST['certificate_code'] ?? '') ?: null, $reason]);
+        $organic_certified = ($organic_status === 'CERTIFIED') ? 1 : 0;
+$st = $db->prepare("INSERT INTO inventory (item_name, category, quantity, unit, supplier_id, lot_number, expiration_date, purchase_date, organic_status, organic_certified, certificate_code, is_active, created_at, updated_at) VALUES (?, 'seed', ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now'), datetime('now'))");
+$st->execute([$item_name, $qty, $unit, $supplier_id, trim($_POST['lot_number'] ?? '') ?: null, $_POST['expiration_date'] ?: null, $_POST['purchase_date'] ?: null, $organic_status, $organic_certified, trim($_POST['certificate_code'] ?? '') ?: null]);
         $ok = true;
     }
 }
@@ -39,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <label style="flex:1;"><?= __('seed_purchase') ?><input type="date" name="purchase_date" style="width:100%;padding:12px;font-size:16px;border:2px solid #ddd;border-radius:8px;"></label>
       <label style="flex:1;"><?= __('seed_expiry') ?><input type="date" name="expiration_date" style="width:100%;padding:12px;font-size:16px;border:2px solid #ddd;border-radius:8px;"></label>
     </div>
-    <label><?= __('seed_organic') ?><select name="organic_status" style="width:100%;padding:12px;font-size:16px;border:2px solid #ddd;border-radius:8px;"><option value="UNKNOWN">UNKNOWN</option><option value="CERTIFIED">CERTIFIED</option><option value="NOT_ORGANIC">NOT_ORGANIC</option></select></label>
+   <label><?= __('seed_organic') ?><select name="organic_status" style="width:100%;padding:12px;font-size:16px;border:2px solid #ddd;border-radius:8px;"><option value="PENDING">PENDING</option><option value="CERTIFIED">CERTIFIED</option><option value="NOT_AVAILABLE">NOT_AVAILABLE</option><option value="CONVENTIONAL">CONVENTIONAL</option></select></label> 
     <label><?= __('seed_cert') ?><input name="certificate_code" style="width:100%;padding:12px;font-size:16px;border:2px solid #ddd;border-radius:8px;"></label>
     <button type="submit" style="padding:14px;font-size:18px;background:#2e7d32;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;"><?= __('seed_save') ?></button>
   </form>
