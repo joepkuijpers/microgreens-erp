@@ -11,9 +11,9 @@ if ($batchId <= 0) {
 }
 
 $batchStmt = $db->prepare("
-    SELECT id, crop, sow_date, status
-    FROM grow_batches
-    WHERE id = :batch_id
+    SELECT id, crop_type AS crop, planned_sow_date AS sow_date, status
+FROM production_batches
+WHERE id = :batch_id
 ");
 $batchStmt->execute([
     ':batch_id' => $batchId,

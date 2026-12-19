@@ -2,9 +2,8 @@
 require_once __DIR__ . '/app/includes/auth.php';
 auth_require_login();
 include 'app/includes/header.php';
-include 'app/includes/language.php';
+require_once __DIR__ . '/app/includes/language.php';
 include 'app/db_connect.php';
-
 $id = (int)($_GET['id'] ?? 0);
 
 if ($id <= 0) {
@@ -12,19 +11,17 @@ if ($id <= 0) {
 }
 
 $stmt = $db->prepare("
-    SELECT
-        g.*,
-        i.item_name AS seed_name,
-        i.category AS seed_category,
-        i.unit AS seed_stock_unit,
-        cp.crop_name AS crop_profile_name,
-        cp.expected_yield_grams_per_tray,
-        cp.grow_days_min,
-        cp.grow_days_max
-    FROM grow_batches g
-    LEFT JOIN inventory i ON i.id = g.inventory_id
-    LEFT JOIN crop_profiles cp ON cp.id = g.crop_profile_id
-    WHERE g.id = :id
+  SELECT
+    g.*,
+    g.crop_type AS crop,
+    g.planned_sow_date AS sow_date,
+    cp.crop_name AS crop_profile_name,
+    cp.expected_yield_grams_per_tray,
+    cp.grow_days_min,
+    cp.grow_days_max
+FROM production_batches g
+LEFT JOIN crop_profiles cp ON cp.id = g.crop_id
+WHERE g.id = :id
 ");
 $stmt->execute([':id' => $id]);
 $batch = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -34,31 +31,32 @@ if (!$batch) {
 }
 
 $harvests = $db->prepare("
-    SELECT
-        id,
-        harvest_date,
-        weight_grams,
-        quality_notes
-    FROM harvests
-    WHERE batch_id = :id
-    ORDER BY harvest_date DESC, id DESC
+SELECT
+    h.id,
+    h.harvest_date,
+    h.weight_grams,
+    h.quality_status,
+    h.notes
+FROM harvests h
+JOIN germination_records gr ON gr.id = h.germination_record_id
+WHERE gr.production_batch_id = :id
+ORDER BY h.harvest_date DESC, h.id DESC
 ");
 $harvests->execute([':id' => $id]);
 $harvestRows = $harvests->fetchAll(PDO::FETCH_ASSOC);
 
 $transactions = $db->prepare("
     SELECT
-        transaction_date,
-        type,
-        quantity_before,
-        quantity_after,
-        quantity_change,
-        unit,
-        note
-    FROM inventory_transactions
-    WHERE reference_type = 'grow_batch'
-      AND reference_id = :id
-    ORDER BY transaction_date DESC, id DESC
+    created_at AS transaction_date,
+    reason AS type,
+    quantity_before,
+    quantity_after,
+    change_amount AS quantity_change,
+    '' AS unit,
+    notes
+FROM inventory_transactions
+WHERE batch_id = :id
+ORDER BY created_at DESC, id DESC
 ");
 $transactions->execute([':id' => $id]);
 $transactionRows = $transactions->fetchAll(PDO::FETCH_ASSOC);
@@ -99,7 +97,7 @@ $laborSummaryStmt = $db->prepare("
             0
         ) AS total_gross_labor_value
     FROM labor_entries
-    WHERE batch_id = :id
+    WHERE production_batch_id = :id
 ");
 $laborSummaryStmt->execute([':id' => $id]);
 $laborSummary = $laborSummaryStmt->fetch(PDO::FETCH_ASSOC);
@@ -176,9 +174,8 @@ if ($expectedTotalYield > 0) {
     <h1>🔍 <?= htmlspecialchars(__('batch_details')) ?></h1>
 
     <p>
-        <a class="btn" href="grow_batches.php">← <?= htmlspecialchars(__('back_to_batch_management')) ?></a>
+        <a class="btn" href="b01_batch.php">← <?= htmlspecialchars(__('back_to_batch_management')) ?></a>
         <a class="btn" href="edit_batch.php?id=<?= urlencode((string)$batch['id']) ?>">✏️ <?= htmlspecialchars(__('edit')) ?></a>
-        <a class="btn" href="harvest_batch.php?id=<?= urlencode((string)$batch['id']) ?>">🌾 <?= htmlspecialchars(__('harvest')) ?></a>
         <a class="btn" href="add_brix_measurement.php?batch_id=<?= urlencode((string)$batch['id']) ?>">🔬 <?= htmlspecialchars(__('add_brix_measurement')) ?></a>
     </p>
 
@@ -192,7 +189,7 @@ if ($expectedTotalYield > 0) {
                 <th>Crop Profile</th>
                 <td>
                     <?php if (!empty($batch['crop_profile_name'])): ?>
-                        <a href="crop_profile_details.php?id=<?= urlencode((string)$batch['crop_profile_id']) ?>">
+                        crop_profile_details.php?id=<?= urlencode((string)$batch['crop_id']) ?>
                             <?= htmlspecialchars($batch['crop_profile_name']) ?>
                         </a>
                         (ID <?= htmlspecialchars((string)$batch['crop_profile_id']) ?>)
@@ -202,11 +199,11 @@ if ($expectedTotalYield > 0) {
                 </td>
             </tr>
             <tr><th><?= htmlspecialchars(__('status')) ?></th><td><?= htmlspecialchars($batch['status']) ?></td></tr>
-            <tr><th><?= htmlspecialchars(__('sowing_date')) ?></th><td><?= htmlspecialchars($batch['sow_date']) ?></td></tr>
+            <tr><th><?= htmlspecialchars(__('sowing_date')) ?></th><td><?= htmlspecialchars($batch['sow_date'] ?? '-') ?></td>
             <tr><th><?= htmlspecialchars(__('expected_harvest_date')) ?></th><td><?= htmlspecialchars($batch['expected_harvest_date'] ?? '-') ?></td></tr>
             <tr><th><?= htmlspecialchars(__('actual_harvest_date')) ?></th><td><?= htmlspecialchars($batch['harvest_date'] ?? '-') ?></td></tr>
             <tr><th><?= htmlspecialchars(__('tray_count')) ?></th><td><?= htmlspecialchars((string)$batch['tray_count']) ?></td></tr>
-            <tr><th><?= htmlspecialchars(__('tray_type')) ?></th><td><?= htmlspecialchars($batch['tray_type']) ?></td></tr>
+            <tr><th><?= htmlspecialchars(__('tray_type')) ?></th><td><?= htmlspecialchars($batch['tray_type'] ?? '') ?></td>
         </table>
     </div>
 
@@ -390,8 +387,7 @@ if ($expectedTotalYield > 0) {
                         <td><?= htmlspecialchars((string)$harvest['id']) ?></td>
                         <td><?= htmlspecialchars($harvest['harvest_date']) ?></td>
                         <td><?= number_format((float)$harvest['weight_grams'], 2, ',', '.') ?></td>
-                        <td><?= htmlspecialchars($harvest['quality_notes'] ?? '') ?></td>
-                        <td>
+                        <td><?= htmlspecialchars($harvest['notes'] ?? '') ?></td>
                             <a href="harvest_details.php?id=<?= urlencode((string)$harvest['id']) ?>">
                                 🔍 <?= htmlspecialchars(__('details')) ?>
                             </a>
@@ -438,9 +434,8 @@ if ($expectedTotalYield > 0) {
     </div>
 
     <p>
-        <a class="btn" href="grow_batches.php">← <?= htmlspecialchars(__('back_to_batch_management')) ?></a>
+        <a class="btn" href="b01_batch.php">← <?= htmlspecialchars(__('back_to_batch_management')) ?></a>
         <a class="btn" href="edit_batch.php?id=<?= urlencode((string)$batch['id']) ?>">✏️ <?= htmlspecialchars(__('edit')) ?></a>
-        <a class="btn" href="harvest_batch.php?id=<?= urlencode((string)$batch['id']) ?>">🌾 <?= htmlspecialchars(__('harvest')) ?></a>
         <a class="btn" href="add_brix_measurement.php?batch_id=<?= urlencode((string)$batch['id']) ?>">🔬 <?= htmlspecialchars(__('add_brix_measurement')) ?></a>
     </p>
 </div>

@@ -181,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $db->commit();
 
-        header('Location: grow_batches.php');
+        header('Location: b01_batch.php');
         exit;
     } catch (Exception $e) {
         $db->rollBack();
@@ -260,7 +260,7 @@ include 'app/includes/header.php';
 
             <p>
                 <button class="btn" type="submit">💾 <?= htmlspecialchars(__('save')) ?></button>
-                <a class="btn" href="grow_batches.php"><?= htmlspecialchars(__('back')) ?></a>
+                <a class="btn" href="b01_batch.php"><?= htmlspecialchars(__('back')) ?></a>
             </p>
         </form>
     </div>

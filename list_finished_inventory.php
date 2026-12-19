@@ -34,7 +34,7 @@ $totalValue = $db->query("
     <h1>📦 <?= htmlspecialchars(__('finished_inventory')) ?></h1>
 
     <p>
-        <a class="btn" href="grow_batches.php">
+        <a class="btn" href="b01_batch.php">
             🌱 <?= htmlspecialchars(__('go_to_batch_management')) ?>
         </a>
     </p>

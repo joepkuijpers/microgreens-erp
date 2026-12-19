@@ -8,7 +8,7 @@ require_once __DIR__ . '/app/includes/language.php';
 require_once __DIR__ . '/app/includes/audit.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: grow_batches.php');
+    header('Location: b01_batch.php');
     exit;
 }
 

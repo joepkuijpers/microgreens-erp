@@ -12,7 +12,7 @@ $batches = $db->query("
         crop,
         sow_date,
         status
-    FROM grow_batches
+    FROM production_batches
     ORDER BY sow_date DESC, id DESC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
@@ -134,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($batchIdValue > 0) {
         $batchCheck = $db->prepare("
             SELECT COUNT(*)
-            FROM grow_batches
+            FROM production_batches
             WHERE id = :id
         ");
 
@@ -450,7 +450,7 @@ include 'app/includes/header.php';
     <h1>🔬 <?= htmlspecialchars(__('brix_quick_entry')) ?></h1>
 
     <p>
-        <a class="btn" href="grow_batches.php">
+        <a class="btn" href="b01_batch.php">
             ← <?= htmlspecialchars(__('back')) ?>
         </a>
     </p>
