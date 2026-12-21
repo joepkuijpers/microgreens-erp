@@ -24,14 +24,11 @@ $T = [
         'clean_alert' => 'Cleaning not validated: '
     ]
 ];
-$lang_t = $T[$lang] ?? $T['nl'];;
+$lang_t = $T[$lang] ?? $T['nl'];
 
 // §20: SQLite3 op eigen variabele $sdb
 $sdb = new SQLite3($DB_PATH);
 $sdb->exec('PRAGMA foreign_keys=ON;');
-
-require_once __DIR__ . '/app/includes/header.php';
-$pageTitle = __('module_dashboard_full');
 
 require_once __DIR__ . '/app/includes/header.php';
 $pageTitle = __('module_dashboard_full');
