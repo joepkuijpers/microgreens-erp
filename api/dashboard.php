@@ -5,7 +5,7 @@ include __DIR__ . '/../app/includes/sidebar.php';
 
 $producten = $db->query("SELECT count(*) FROM products")->fetchColumn();
 $voorraad = $db->query("SELECT count(*) FROM inventory")->fetchColumn();
-$teelten = $db->query("SELECT count(*) FROM grow_batches")->fetchColumn();
+$teelten = $db->query("SELECT count(*) FROM production_batches")->fetchColumn();
 $verkopen = $db->query("SELECT count(*) FROM sales")->fetchColumn();
 $klanten = $db->query("SELECT count(*) FROM customers")->fetchColumn();
 $leveranciers = $db->query("SELECT count(*) FROM suppliers")->fetchColumn();

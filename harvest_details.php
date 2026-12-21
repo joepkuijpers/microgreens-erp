@@ -9,26 +9,25 @@ $id = (int)($_GET['id'] ?? 0);
 if ($id <= 0) {
     die(__('invalid_harvest_id'));
 }
-
 $stmt = $db->prepare("
     SELECT
         h.id,
         h.harvest_date,
         h.weight_grams,
-        h.quality_notes,
+        h.quality_status,
+        h.notes,
         g.id AS batch_id,
-        g.crop,
-        g.sow_date,
-        g.expected_harvest_date,
-        g.harvest_date AS batch_harvest_date,
+        g.crop_type AS crop,
+        g.planned_sow_date AS sow_date,
+        g.completed_at AS harvest_date,
         g.status AS batch_status
     FROM harvests h
-    LEFT JOIN grow_batches g ON h.batch_id = g.id
+    JOIN germination_records gr ON gr.id = h.germination_record_id
+    JOIN production_batches g ON g.id = gr.production_batch_id
     WHERE h.id = :id
 ");
 $stmt->execute([':id' => $id]);
 $harvest = $stmt->fetch(PDO::FETCH_ASSOC);
-
 if (!$harvest) {
     die(__('harvest_not_found'));
 }

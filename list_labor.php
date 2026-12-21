@@ -26,10 +26,10 @@ $laborEntries = $db->prepare("
         l.notes,
         l.created_at,
         l.worker_type,
-        g.crop AS batch_crop
+        g.crop_type AS batch_crop
     FROM labor_entries l
-    LEFT JOIN grow_batches g
-        ON g.id = l.batch_id
+    LEFT JOIN production_batches g
+        ON g.id = l.production_batch_id
     $where
     ORDER BY
         l.work_date DESC,

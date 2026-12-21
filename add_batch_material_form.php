@@ -1,58 +1,71 @@
 <?php
 require_once __DIR__ . '/app/includes/auth.php';
 auth_require_login();
+require_once __DIR__ . '/app/includes/language.php';
+require_once __DIR__ . '/app/db_connect.php';
+require_once __DIR__ . '/app/includes/seed_transaction.php';
 
-require_once __DIR__ . '/app/includes/header.php';
-$pageTitle = __('module_add_batch_material_form');
-include 'app/db_connect.php';
+$errors = [];
+$successMessage = '';
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $batch_id = $_POST['batch_id'];
-    $inventory_id = $_POST['inventory_id'];
-    $quantity_used = $_POST['quantity_used'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $batch_id      = (int)($_POST['batch_id'] ?? 0);
+    $inventory_id  = (int)($_POST['inventory_id'] ?? 0);
+    $quantity_used = (float)($_POST['quantity_used'] ?? 0);
 
-    $stmt = $db->prepare("
-        INSERT INTO batch_materials
-        (batch_id, inventory_id, quantity_used)
-        VALUES (?, ?, ?)
-    ");
-    $stmt->execute([$batch_id, $inventory_id, $quantity_used]);
+    if ($batch_id <= 0 || $inventory_id <= 0 || $quantity_used < 0) {
+        $errors[] = 'Ongeldige invoer.';
+    }
 
-    $stmt = $db->prepare("
-        UPDATE inventory
-        SET quantity = quantity - ?
-        WHERE id = ?
-    ");
-    $stmt->execute([$quantity_used, $inventory_id]);
-
-    echo "<p>Materiaalverbruik opgeslagen en voorraad bijgewerkt!</p>";
+    if (empty($errors)) {
+        try {
+            apply_seed_change($db, $batch_id, $inventory_id, $quantity_used,
+                'Materiaalverbruik geregistreerd via materiaalformulier');
+            $successMessage = 'Materiaalverbruik opgeslagen en voorraad bijgewerkt!';
+        } catch (Exception $e) {
+            $errors[] = $e->getMessage();
+        }
+    }
 }
 
-$batches = $db->query("SELECT id, crop FROM grow_batches ORDER BY id DESC");
-$inventory = $db->query("SELECT id, item_name, quantity, unit FROM inventory ORDER BY item_name");
+$batches = $db->query("SELECT id, batch_code AS crop FROM production_batches ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC);
+$inventory = $db->query("SELECT id, stock_grams FROM seed_inventory ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <h1>Materiaalverbruik registreren</h1>
+
+<?php if (!empty($errors)): ?>
+    <div class="card" style="border-color:#dc2626;">
+        <?php foreach ($errors as $err): ?>
+            <p style="color:#dc2626;"><?= htmlspecialchars($err) ?></p>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+
+<?php if ($successMessage !== ''): ?>
+    <div class="card" style="border-color:#16a34a;">
+        <p style="color:#16a34a;"><?= htmlspecialchars($successMessage) ?></p>
+    </div>
+<?php endif; ?>
 
 <form method="post">
 
 Teelt:<br>
 <select name="batch_id">
-<?php foreach ($batches as $b) { echo "<option value='".$b['id']."'>".$b['id']." - ".$b['crop']."</option>"; } ?>
+<?php foreach ($batches as $b) { echo "<option value='" . (int)$b['id'] . "'>" . (int)$b['id'] . " - " . htmlspecialchars($b['crop']) . "</option>"; } ?>
 </select><br><br>
 
-Voorraaditem:<br>
+Voorraaditem (seed_inventory):<br>
 <select name="inventory_id">
-<?php foreach ($inventory as $i) { echo "<option value='".$i['id']."'>".$i['item_name']." - ".$i['quantity']." ".$i['unit']."</option>"; } ?>
+<?php foreach ($inventory as $i) { echo "<option value='" . (int)$i['id'] . "'>#" . (int)$i['id'] . " - " . number_format((float)$i['stock_grams'], 2, ',', '.') . " g</option>"; } ?>
 </select><br><br>
 
-Hoeveel gebruikt:<br>
-<input type="number" step="0.01" name="quantity_used"><br><br>
+Hoeveel gebruikt (gram):<br>
+<input type="number" step="0.01" name="quantity_used" required><br><br>
 
 <input type="submit" value="Opslaan">
 </form>
 
 <br>
-
 
 <?php require_once __DIR__ . '/app/includes/footer.php'; ?>

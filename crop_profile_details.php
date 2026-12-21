@@ -44,14 +44,14 @@ if (!$profile) {
 $batches = $db->prepare("
     SELECT
         id,
-        crop,
-        sow_date,
-        harvest_date,
+        crop_type,
+        planned_sow_date AS sow_date,
+        expected_harvest_date AS harvest_date,
         tray_count,
         status
-    FROM grow_batches
-    WHERE crop_profile_id = :id
-    ORDER BY sow_date DESC, id DESC
+    FROM production_batches
+    WHERE crop_id = :id
+    ORDER BY planned_sow_date DESC, id DESC
 ");
 $batches->execute([':id' => $id]);
 $batchRows = $batches->fetchAll(PDO::FETCH_ASSOC);

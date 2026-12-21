@@ -4,13 +4,13 @@ function getActiveCropProfile(PDO $db): array
 {
     $stmt = $db->query("
         SELECT
-            gb.id AS batch_id,
-            gb.crop,
-            gb.sow_date,
-            gb.expected_harvest_date,
-            gb.harvest_date,
-            gb.status,
-            gb.crop_profile_id,
+            g.id AS batch_id,
+            g.crop_type AS crop,
+            g.planned_sow_date AS sow_date,
+            g.expected_harvest_date,
+            NULL AS harvest_date,
+            g.status,
+            g.crop_id AS crop_profile_id,
             cp.id AS profile_id,
             cp.crop_name,
             cp.blackout_days,
@@ -23,10 +23,11 @@ function getActiveCropProfile(PDO $db): array
             cp.humidity_max,
             cp.irrigation_notes,
             cp.notes
-        FROM grow_batches gb
-        LEFT JOIN crop_profiles cp ON cp.id = gb.crop_profile_id
-        WHERE lower(COALESCE(gb.status, '')) NOT IN ('geoogst', 'harvested', 'klaar', 'afgerond')
-        ORDER BY gb.sow_date ASC, gb.id ASC
+        FROM production_batches g
+        LEFT JOIN crop_profiles cp ON cp.id = g.crop_id
+        WHERE lower(COALESCE(g.status, '')) NOT IN ('geoogst', 'harvested', 'klaar', 'afgerond', 'geannuleerd')
+          AND g.archived_at IS NULL
+        ORDER BY g.planned_sow_date ASC, g.id ASC
         LIMIT 1
     ");
 

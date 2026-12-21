@@ -11,15 +11,15 @@ function getRackCapacity(PDO $db): array
             rl.tray_type,
             rl.is_active,
             ta.batch_id,
-            gb.crop,
-            gb.status AS batch_status
+            g.crop_type AS crop,
+            g.status AS batch_status
         FROM rack_locations rl
         LEFT JOIN tray_assignments ta
             ON ta.rack_location_id = rl.id
             AND ta.released_at IS NULL
             AND lower(COALESCE(ta.status, '')) = 'occupied'
-        LEFT JOIN grow_batches gb
-            ON gb.id = ta.batch_id
+        LEFT JOIN production_batches g
+            ON g.id = ta.batch_id
         WHERE rl.is_active = 1
         ORDER BY rl.rack_code, rl.shelf_number, rl.tray_position
     ")->fetchAll(PDO::FETCH_ASSOC);

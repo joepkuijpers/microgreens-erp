@@ -10,11 +10,11 @@ $typeCodes = ['medewerker','stage','vrijwilliger'];
 $batches = $db->query("
     SELECT
         id,
-        crop,
-        sow_date,
+        crop_type AS crop,
+        planned_sow_date AS sow_date,
         status
-    FROM grow_batches
-    ORDER BY sow_date DESC, id DESC
+    FROM production_batches
+    ORDER BY planned_sow_date DESC, id DESC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 $errors = [];
@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = __('labor_err_batch_invalid');
     }
     if ($batchIdValue !== null && empty($errors)) {
-        $batchCheck = $db->prepare("SELECT id FROM grow_batches WHERE id = :id");
+        $batchCheck = $db->prepare("SELECT id FROM production_batches WHERE id = :id");
         $batchCheck->execute([':id' => $batchIdValue]);
         if (!$batchCheck->fetchColumn()) {
             $errors[] = __('labor_err_batch_missing');

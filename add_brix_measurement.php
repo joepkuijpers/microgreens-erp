@@ -9,8 +9,8 @@ require_once __DIR__ . '/app/includes/audit.php';
 $batches = $db->query("
     SELECT
         id,
-        crop,
-        sow_date,
+        crop_type AS crop,
+        planned_sow_date AS sow_date,
         status
     FROM production_batches
     ORDER BY sow_date DESC, id DESC

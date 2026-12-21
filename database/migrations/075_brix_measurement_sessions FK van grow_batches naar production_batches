@@ -1,0 +1,22 @@
+-- 075: brix_measurement_sessions FK van grow_batches naar production_batches
+CREATE TABLE brix_measurement_sessions_new (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    batch_id INTEGER NOT NULL REFERENCES production_batches(id),
+    measured_at TEXT,
+    purpose TEXT,
+    growth_stage TEXT,
+    plant_part TEXT,
+    sampling_method TEXT,
+    instrument_identifier TEXT,
+    instrument_resolution TEXT,
+    temperature_compensation TEXT,
+    calibration_passed INTEGER,
+    time_since_irrigation_minutes INTEGER,
+    observer TEXT,
+    measurement_mode TEXT,
+    notes TEXT,
+    created_at TEXT
+);
+INSERT INTO brix_measurement_sessions_new SELECT * FROM brix_measurement_sessions;
+DROP TABLE brix_measurement_sessions;
+ALTER TABLE brix_measurement_sessions_new RENAME TO brix_measurement_sessions;

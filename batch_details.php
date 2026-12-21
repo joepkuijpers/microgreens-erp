@@ -1,8 +1,8 @@
 <?php
 require_once __DIR__ . '/app/includes/auth.php';
 auth_require_login();
-include 'app/includes/header.php';
 require_once __DIR__ . '/app/includes/language.php';
+include 'app/includes/header.php';
 include 'app/db_connect.php';
 $id = (int)($_GET['id'] ?? 0);
 
@@ -30,20 +30,15 @@ if (!$batch) {
     die(__('batch_not_found'));
 }
 
-$harvests = $db->prepare("
-SELECT
-    h.id,
-    h.harvest_date,
-    h.weight_grams,
-    h.quality_status,
-    h.notes
-FROM harvests h
-JOIN germination_records gr ON gr.id = h.germination_record_id
-WHERE gr.production_batch_id = :id
-ORDER BY h.harvest_date DESC, h.id DESC
+$harvestsStmt = $db->prepare("
+    SELECT h.id, h.harvest_date, h.weight_grams, h.quality_status, h.notes
+    FROM harvests h
+    JOIN germination_records gr ON gr.id = h.germination_record_id
+    WHERE gr.production_batch_id = :id
+    ORDER BY h.harvest_date
 ");
-$harvests->execute([':id' => $id]);
-$harvestRows = $harvests->fetchAll(PDO::FETCH_ASSOC);
+$harvestsStmt->execute([':id' => $id]);
+$harvestRows = $harvestsStmt->fetchAll(PDO::FETCH_ASSOC);
 
 $transactions = $db->prepare("
     SELECT
@@ -189,21 +184,21 @@ if ($expectedTotalYield > 0) {
                 <th>Crop Profile</th>
                 <td>
                     <?php if (!empty($batch['crop_profile_name'])): ?>
-                        crop_profile_details.php?id=<?= urlencode((string)$batch['crop_id']) ?>
+                        <a href="crop_profile_details.php?id=<?= urlencode((string)$batch['crop_id']) ?>">
                             <?= htmlspecialchars($batch['crop_profile_name']) ?>
                         </a>
-                        (ID <?= htmlspecialchars((string)$batch['crop_profile_id']) ?>)
+                        (ID <?= htmlspecialchars((string)$batch['crop_id']) ?>)
                     <?php else: ?>
                         -
                     <?php endif; ?>
                 </td>
             </tr>
             <tr><th><?= htmlspecialchars(__('status')) ?></th><td><?= htmlspecialchars($batch['status']) ?></td></tr>
-            <tr><th><?= htmlspecialchars(__('sowing_date')) ?></th><td><?= htmlspecialchars($batch['sow_date'] ?? '-') ?></td>
+            <tr><th><?= htmlspecialchars(__('sowing_date')) ?></th><td><?= htmlspecialchars($batch['sow_date'] ?? '-') ?></td></tr>
             <tr><th><?= htmlspecialchars(__('expected_harvest_date')) ?></th><td><?= htmlspecialchars($batch['expected_harvest_date'] ?? '-') ?></td></tr>
             <tr><th><?= htmlspecialchars(__('actual_harvest_date')) ?></th><td><?= htmlspecialchars($batch['harvest_date'] ?? '-') ?></td></tr>
             <tr><th><?= htmlspecialchars(__('tray_count')) ?></th><td><?= htmlspecialchars((string)$batch['tray_count']) ?></td></tr>
-            <tr><th><?= htmlspecialchars(__('tray_type')) ?></th><td><?= htmlspecialchars($batch['tray_type'] ?? '') ?></td>
+            <tr><th><?= htmlspecialchars(__('tray_type')) ?></th><td><?= htmlspecialchars($batch['tray_type'] ?? '') ?></td></tr>
         </table>
     </div>
 
@@ -388,6 +383,7 @@ if ($expectedTotalYield > 0) {
                         <td><?= htmlspecialchars($harvest['harvest_date']) ?></td>
                         <td><?= number_format((float)$harvest['weight_grams'], 2, ',', '.') ?></td>
                         <td><?= htmlspecialchars($harvest['notes'] ?? '') ?></td>
+                        <td>
                             <a href="harvest_details.php?id=<?= urlencode((string)$harvest['id']) ?>">
                                 🔍 <?= htmlspecialchars(__('details')) ?>
                             </a>

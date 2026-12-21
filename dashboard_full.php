@@ -95,13 +95,10 @@ if (!empty($wd_alerts)) $wd_status = 'warn';
 $stats = ['b' => 0, 'o' => 0, 'c' => 0];
 $h_alerts = [];
 $st = 'ok';
-
 $r = $sdb->querySingle("SELECT COUNT(*) FROM production_batches WHERE status NOT IN ('COMPLETED','CANCELLED')");
 if ($r !== false) $stats['b'] = (int)$r;
-
 $r = $sdb->querySingle("SELECT COUNT(*) FROM production_outputs");
 if ($r !== false) $stats['o'] = (int)$r;
-
 $r = $sdb->querySingle("SELECT COUNT(*) FROM cleaning_logs");
 if ($r !== false) $stats['c'] = (int)$r;
 
@@ -118,10 +115,6 @@ if ($r) {
     }
 }
 ?>
-
-">
-
-
 
 <style>
 body{font-family:sans-serif;margin:0;background:#f4f6f8;color:#333;}
@@ -145,17 +138,15 @@ ul{margin:5px 0;padding-left:20px;}
 li{margin-bottom:5px;}
 </style>
 
-
-
-    <h1>[DASHBOARD] <?= $t['t'] ?></h1>
+    <h1>[DASHBOARD] <?= $lang_t['t'] ?></h1>
     <div class="right">
         <div class="wd">
             <span class="dot <?= $st=='ok'?'d-ok':'d-w' ?>"></span>
-            <span><?= $st=='ok'?$t['ok']:$t['warn'] ?></span>
+            <span><?= $st=='ok'?$lang_t['ok']:$lang_t['warn'] ?></span>
             <div class="dd">
-                <strong><?= $t['w'] ?></strong>
+                <strong><?= $lang_t['w'] ?></strong>
                 <?php if(empty($h_alerts)): ?>
-                    <div style="color:green;margin-top:5px;font-size:12px;"><?= $t['ok'] ?></div>
+                    <div style="color:green;margin-top:5px;font-size:12px;"><?= $lang_t['ok'] ?></div>
                 <?php else: ?>
                     <?php foreach($h_alerts as $a): ?>
                         <div class="ai"><?= htmlspecialchars($a) ?></div>
@@ -164,7 +155,6 @@ li{margin-bottom:5px;}
             </div>
         </div>
     </div>
-
 
 <div class="container">
     <div class="grid">
