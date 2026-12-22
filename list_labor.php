@@ -21,7 +21,6 @@ $laborEntries = $db->prepare("
         l.work_date,
         l.hours_worked,
         l.activity,
-        l.batch_id,
         l.gross_hourly_rate,
         l.notes,
         l.created_at,
@@ -151,8 +150,9 @@ $wtCode = (string)($entry['worker_type'] ?? 'medewerker');
         <?php if (!empty($entry['batch_id'])): ?>
             <a href="batch_details.php?id=<?= urlencode((string)$entry['batch_id']) ?>">
                 #<?= htmlspecialchars((string)$entry['batch_id']) ?>
-                <?php if (!empty($entry['batch_crop'])): ?>
-                    — <?= htmlspecialchars((string)$entry['batch_crop']) ?>
+               <?php if (!empty($entry['production_batch_id'])): ?>
+<a href="batch_details.php?id=<?= urlencode((string)$entry['production_batch_id']) ?>">
+#<?= htmlspecialchars((string)$entry['batch_code'] ?? (string)$entry['production_batch_id']) ?>
                 <?php endif; ?>
             </a>
         <?php else: ?>

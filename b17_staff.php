@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($workerType === 'vrijwilliger') { $rate = 0.0; }
         if ($workerType === 'medewerker' && $rate <= 0) { $errors[] = __('b17_rate_required'); }
         if (empty($errors)) {
-            $stmt = $db->prepare("INSERT INTO labor_entries (work_date, hours_worked, activity, batch_id, gross_hourly_rate, notes, operator_name, production_batch_id, worker_type) VALUES (:d, :h, :a, NULL, :r, :n, :op, :pb, :wt)");
+            $stmt = $db->prepare("INSERT INTO labor_entries (work_date, hours_worked, activity, gross_hourly_rate, notes, operator_name, production_batch_id, worker_type) VALUES (:d, :h, :a, :r, :n, :op, :pb, :wt)");
             $stmt->bindValue(':d', $date, PDO::PARAM_STR);
             $stmt->bindValue(':h', $hours, PDO::PARAM_STR);
             $stmt->bindValue(':a', $activity, PDO::PARAM_STR);

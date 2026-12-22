@@ -73,19 +73,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($errors)) {
         $insert = $db->prepare("
             INSERT INTO labor_entries
-            (work_date, hours_worked, activity, batch_id, gross_hourly_rate, notes, worker_type)
+            (work_date, hours_worked, activity, production_batch_id, gross_hourly_rate, notes, worker_type)
             VALUES
-            (:work_date, :hours_worked, :activity, :batch_id, :gross_hourly_rate, :notes, :worker_type)
+            (:work_date, :hours_worked, :activity, :production_batch_id, :gross_hourly_rate, :notes, :worker_type)
         ");
         $insert->execute([
             ':work_date' => $workDate,
             ':hours_worked' => $hoursWorkedValue,
             ':activity' => $activity,
-            ':batch_id' => $batchIdValue,
+            ':production_batch_id' => $batchIdValue,
             ':gross_hourly_rate' => $grossHourlyRateValue,
             ':notes' => $notes !== '' ? $notes : null,
             ':worker_type' => $workerType
         ]);
+
         $grossLaborValue = $hoursWorkedValue * $grossHourlyRateValue;
         $successMessage = sprintf(__('labor_saved'), $hoursWorkedValue, $grossLaborValue);
 
