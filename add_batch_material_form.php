@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $batches = $db->query("SELECT id, batch_code AS crop FROM production_batches ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC);
-$inventory = $db->query("SELECT id, stock_grams FROM seed_inventory ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+$inventory = $db->query("SELECT si.id, si.stock_grams, sl.variety FROM seed_inventory si LEFT JOIN seed_lots sl ON sl.id = si.seed_lot_id ORDER BY si.id ASC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <h1>Materiaalverbruik registreren</h1>
@@ -57,7 +57,7 @@ Teelt:<br>
 
 Voorraaditem (seed_inventory):<br>
 <select name="inventory_id">
-<?php foreach ($inventory as $i) { echo "<option value='" . (int)$i['id'] . "'>#" . (int)$i['id'] . " - " . number_format((float)$i['stock_grams'], 2, ',', '.') . " g</option>"; } ?>
+<?php foreach ($inventory as $i) { $naam = !empty($i['variety']) ? $i['variety'] . ' - ' : ''; echo "<option value='" . (int)$i['id'] . "'>" . htmlspecialchars($naam) . "#" . (int)$i['id'] . " - " . number_format((float)$i['stock_grams'], 2, ',', '.') . " g</option>"; } ?>
 </select><br><br>
 
 Hoeveel gebruikt (gram):<br>
