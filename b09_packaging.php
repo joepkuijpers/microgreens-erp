@@ -202,7 +202,7 @@ function showPrint(code, product, weight, tht) {
     document.getElementById('p-code').textContent = "Code: " + code;
     
     // GEBRUIK LOKALE QR GENERATOR
-    var qrUrl = 'app/includes/qr_image.php?data=' + encodeURIComponent('<?php echo $base_url; ?>/trace.php?id=' + code) + '&size=8';
+var qrUrl = 'qr_svg.php?data=' + encodeURIComponent('<?php echo $base_url; ?>/trace.php?id=' + code);
     document.getElementById('print-qr').innerHTML = '<img src="' + qrUrl + '" alt="QR Code" style="width:150px;height:150px;" />';
     
     document.getElementById('printModal').style.display = "block";
