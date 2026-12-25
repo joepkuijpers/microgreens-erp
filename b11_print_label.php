@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/app/includes/auth.php';
+require_once __DIR__ . '/vendor/autoload.php';
 auth_require_login();
 auth_require_role('B11', 'view');
 
@@ -116,11 +116,10 @@ if ($data) {
         .label-bold { font-weight: bold; }
         
         .qr-section { text-align: center; margin-top: 15px; border-top: 1px dashed #000; padding-top: 10px; }
-        .qr-code { 
-            width: 120px; height: 120px; 
-            margin: 0 auto; 
-            background-image: url('https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=<?= urlencode($qr_content) ?>');
-            background-size: cover;
+        .qr-code {
+            width: 120px; height: 120px;
+            margin: 0 auto;
+        }
         }
         .qr-text { font-size: 10px; margin-top: 5px; color: #555; }
         
@@ -181,7 +180,13 @@ if ($data) {
     </div>
 
     <div class="qr-section">
-        <div class="qr-code"></div>
+        <div class="qr-code"><?php
+            $qrOptions = new chillerlan\QRCode\QROptions;
+            $qrOptions->outputInterface = chillerlan\QRCode\Output\QRMarkupSVG::class;
+            $qrOptions->eccLevel = 'L';
+            $qrOptions->outputBase64 = false;
+            echo (new chillerlan\QRCode\QRCode($qrOptions))->render($qr_content);
+        ?></div>
         <div class="qr-text">Scan voor traceability info</div>
         <div style="font-size:9px; font-family:monospace; margin-top:5px;"><?= htmlspecialchars($data['label_code']) ?></div>
     </div>
