@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/app/includes/auth.php';
 require_once __DIR__ . '/vendor/autoload.php';
 auth_require_login();
 auth_require_role('B11', 'view');
