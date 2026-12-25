@@ -67,3 +67,6 @@ production_batches.rack_id
 database/*.sqlite
 backups/
 
+
+composer-setup.php
+composer.phar
