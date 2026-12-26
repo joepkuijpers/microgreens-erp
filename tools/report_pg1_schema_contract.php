@@ -5,7 +5,7 @@ echo "ERP_ENV-DB: " . ERP_DB . PHP_EOL . PHP_EOL;
 // ---- Contract: tabel => kolommen (bewezen via PRAGMA; sessie 16: inventory gearchiveerd, uit contract) ----
 $contract = [
     'batch_materials' => ['id','batch_id','inventory_id','quantity_used','retention_until'],
-    'production_batches' => ['id','batch_code','status','planned_quantity','actual_quantity','quantity_unit','started_at','completed_at','notes','created_at','rack_position','rack_id','crop_id','crop_type','tray_count','tray_type','expected_harvest_date','planned_sow_date','track_color','archived_at','is_demo','current_phase','version','row_version','retention_until'],
+    'production_batches' => ['id','batch_code','status','planned_quantity','actual_quantity','quantity_unit','started_at','completed_at','notes','created_at','crop_id','crop_type','tray_count','tray_type','expected_harvest_date','planned_sow_date','track_color','archived_at','is_demo','current_phase','version','row_version','retention_until'],
     'seed_inventory' => ['id','seed_lot_id','supplier_id','stock_grams','added_at','cost_price_eur'],
     'germination_records' => ['id','seed_inventory_id','tray_id','quantity_seeds','start_date','expected_harvest_date','status','operator','production_batch_id','notes','blackout_days','blackout_light_hours'],
     'seed_lots' => ['id','variety','supplier_id','organic_status','certificate_number','certificate_valid_until','initial_stock_grams','current_stock_grams','created_at','blackout_days','blackout_light_hours','crop_profile_id','unavailable_reason'],
