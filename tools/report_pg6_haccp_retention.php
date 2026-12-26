@@ -28,26 +28,25 @@ foreach ($haccp as $t => $c) {
 echo PHP_EOL . "=== 24-MAANDEN-FORMULE (R29): retention_until = datum-event + 24 mnd ===" . PHP_EOL;
 // Bewijs op batch_materials: elke niet-NULL retention_until moet >= created_at + 24 mnd minus kleine tolerantie
 $bad = db()->query("
-    SELECT bm.id, bm.retention_until, bm.created_at,
-           date(bm.created_at, '+24 months') AS expected
+    SELECT bm.id, bm.retention_until, pb.started_at,
+           date(pb.started_at, '+24 months') AS expected
     FROM batch_materials bm
+    JOIN production_batches pb ON pb.id = bm.batch_id
     WHERE bm.retention_until IS NOT NULL
-      AND bm.retention_until < date(bm.created_at, '+24 months')
+      AND bm.retention_until < date(pb.started_at, '+24 months')
 ")->fetchAll(PDO::FETCH_ASSOC);
-echo "  batch_materials: rijen waar retention_until VÓÓR created_at+24mnd ligt: " . count($bad) . " (verwacht: 0)" . PHP_EOL;
+echo "  batch_materials: rijen waar retention_until VÓÓR started_at+24mnd ligt: " . count($bad) . " (verwacht: 0)" . PHP_EOL;
 foreach ($bad as $b) { echo "    afwijking: id={$b['id']} retention={$b['retention_until']} verwacht>= {$b['expected']}" . PHP_EOL; }
-
 // en production_batches
 $bad2 = db()->query("
-    SELECT pb.id, pb.retention_until, pb.created_at,
-           date(pb.created_at, '+24 months') AS expected
+    SELECT pb.id, pb.retention_until, pb.started_at,
+           date(pb.started_at, '+24 months') AS expected
     FROM production_batches pb
     WHERE pb.retention_until IS NOT NULL
-      AND pb.retention_until < date(pb.created_at, '+24 months')
+      AND pb.retention_until < date(pb.started_at, '+24 months')
 ")->fetchAll(PDO::FETCH_ASSOC);
 echo "  production_batches: afwijkingen: " . count($bad2) . " (verwacht: 0 — tenzij testdata zonder datum-event)" . PHP_EOL;
 foreach ($bad2 as $b) { echo "    afwijking: id={$b['id']} retention={$b['retention_until']} verwacht>= {$b['expected']}" . PHP_EOL; }
-
 echo PHP_EOL . "=== TRIGGERS DIE retention_until VULLEN ===" . PHP_EOL;
 foreach (db()->query("SELECT name, tbl_name FROM sqlite_master WHERE type='trigger' AND sql LIKE '%retention_until%'") as $tr) {
     echo "  - {$tr['name']} (op {$tr['tbl_name']})" . PHP_EOL;
