@@ -43,9 +43,9 @@ echo PHP_EOL . "TABELLEN GECONTROLEERD: " . count($contract) . " | DRIFT: {$drif
 // ---- CHECK's + DEFAULT's op de 4 organic-tabellen (bewijs 068/069 nog aanwezig) ----
 echo PHP_EOL . "=== ORGANIC-CHECK's + DEFAULT's (068/069) ===" . PHP_EOL;
 foreach (['suppliers' => 'organic_status', 'freeze_dry_processes' => 'organic_status_snapshot', 'seed_lots' => 'organic_status'] as $table => $column) {
-    $sql = db()->query("SELECT sql FROM sqlite_master WHERE type='table' AND name='{$t}'")->fetchColumn();
-    $hasCheck = (strpos($sql, "CHECK") !== false && stripos($sql, $c) !== false);
-    echo "  {$t}.{$c}: CHECK aanwezig: " . ($hasCheck ? "JA" : "NEE!") . PHP_EOL;
+    $sql = db()->query("SELECT sql FROM sqlite_master WHERE type='table' AND name='{$table}'")->fetchColumn();
+    $hasCheck = (strpos((string)$sql, "CHECK") !== false && stripos((string)$sql, $column) !== false);
+    echo "  {$table}.{$column}: CHECK aanwezig: " . ($hasCheck ? "JA" : "NEE!") . PHP_EOL;
 }
 
 // ---- Spookreferenties ----
