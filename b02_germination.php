@@ -11,7 +11,13 @@ require_once __DIR__ . '/app/includes/track_color.php';
 $message = ""; $messageType = "";
 $u = auth_current_user(); $operator = is_array($u) ? ($u['display_name'] ?? 'system') : 'system';
 $startTime = microtime(true);
-$batchStmt = $db->prepare("SELECT id, batch_code, crop_type, rack_id, status, track_color FROM production_batches WHERE status IN ('PLANNED','SOWN','GERMINATING') ORDER BY id DESC");
+
+// R101: locatie via tray_assignments; R13: alleen ACTIEF is een lopende batch
+$batchStmt = $db->prepare("SELECT pb.id, pb.batch_code, pb.crop_type, pb.status, pb.track_color, pb.current_phase,
+    (SELECT rl.rack_code || ' - S' || rl.shelf_number || 'P' || rl.tray_position
+     FROM tray_assignments ta JOIN rack_locations rl ON rl.id = ta.rack_location_id
+     WHERE ta.batch_id = pb.id AND ta.status = 'occupied' LIMIT 1) AS loc_label
+    FROM production_batches pb WHERE pb.status = 'ACTIEF' ORDER BY pb.id DESC");
 $batchStmt->execute();
 $openBatches = $batchStmt->fetchAll(PDO::FETCH_ASSOC);
 $allTrays = $db->query("SELECT id, tray_code, rack_id, status FROM trays ORDER BY tray_code")->fetchAll(PDO::FETCH_ASSOC);
@@ -43,7 +49,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["cancel_id"])) {
         if ((int)$harv->fetchColumn() > 0) { throw new RuntimeException("Kan niet annuleren: deze kiemactie heeft al een (concept-)oogst. Verwijder die oogst-regel in B07 eerst, of voer de batch op in plaats van te annuleren."); }
         $db->prepare("UPDATE germination_records SET status = 'GEANNULEERD', notes = COALESCE(notes,'') || ' | GEANNULEERD ' || datetime('now','localtime') WHERE id = :id")->execute([':id' => $cancelId]);
         if (!empty($row["tray_id"])) { $db->prepare("UPDATE trays SET status = 'EMPTY' WHERE id = :id")->execute([':id' => $row["tray_id"]]); }
-        if (!empty($row["production_batch_id"])) { $db->prepare("UPDATE production_batches SET status = 'SOWN' WHERE id = :id AND status = 'GERMINATING'")->execute([':id' => $row["production_batch_id"]]); }
+        // R13: batch blijft ACTIEF — geen status-UPDATE meer (SOWN/GERMINATING bestaan niet meer)
         auditLog($db, 'B02_GERMINATION_CANCELLED', 'germination_records', $cancelId, 'CORRECTION', "Kiemactie #{$cancelId} geannuleerd. Tray teruggezet naar EMPTY.", ['status' => $row["status"]], ['status' => 'GEANNULEERD', 'operator' => $operator], 'production_batch', $row["production_batch_id"] ? (int)$row["production_batch_id"] : null);
         $db->commit();
         $message = sprintf(__('msg_germ_cancelled'), $cancelId);
@@ -54,19 +60,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["cancel_id"])) {
     }
 }
 
-// ── Status opvoeren (kiemfase voltooid / klaar voor oogst) ──
+// ── Fase verhogen (voortgang via current_phase — R13-statusdomein laat GERMINATING/GROWING niet toe) ──
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["advance_id"])) {
     $advId = (int)$_POST["advance_id"];
-    $advTo = $_POST["advance_to"] ?? '';
-    $allowed = ['GERMINATING'=>'GROWING', 'GROWING'=>'READY_TO_HARVEST'];
     try {
         $db->beginTransaction();
-        $st = $db->prepare("SELECT status FROM production_batches WHERE id = ?");
+        $st = $db->prepare("SELECT current_phase FROM production_batches WHERE id = ?");
         $st->execute([$advId]);
         $cur = $st->fetchColumn();
-        if ($cur === false || ($allowed[$cur] ?? '') !== $advTo) { throw new Exception(__('b02_advance_invalid')); }
-        $db->prepare("UPDATE production_batches SET status = ? WHERE id = ?")->execute([$advTo, $advId]);
-        auditLog($db, 'B02_BATCH_ADVANCED', 'production_batches', $advId, 'CORRECTION', "Batchstatus: {$cur} -> {$advTo}", ['status'=>$cur], ['status'=>$advTo, 'operator' => $operator]);
+        if ($cur === false) { throw new Exception(__('b02_advance_invalid')); }
+        $cur = (int)$cur;
+        if ($cur < 1 || $cur >= 5) { throw new Exception(__('b02_advance_invalid')); }
+        $next = $cur + 1;
+        $db->prepare("UPDATE production_batches SET current_phase = ? WHERE id = ?")->execute([$next, $advId]);
+        auditLog($db, 'B02_BATCH_ADVANCED', 'production_batches', $advId, 'CORRECTION', "Batchfase: {$cur} -> {$next}", ['current_phase' => $cur], ['current_phase' => $next, 'operator' => $operator]);
         $db->commit();
         $message = __('b02_advance_ok');
         $messageType = "success";
@@ -154,7 +161,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && !isset($_POST["cancel_id"]) && !iss
             $batchGate->execute([':id' => $batchId]);
             $batch = $batchGate->fetch(PDO::FETCH_ASSOC);
             if (!$batch) { $errors[] = __('err_batch_not_found'); }
-            elseif (!in_array($batch["status"], ["PLANNED","SOWN","GERMINATING"], true)) { $errors[] = sprintf(__('err_batch_not_open'), $batch['batch_code'], $batch['status']); }
+            elseif ($batch["status"] !== "ACTIEF") { $errors[] = sprintf(__('err_batch_not_open'), $batch['batch_code'], $batch['status']); }
             $quantity = 0.0;
             $matStmt = $db->prepare("SELECT COALESCE(SUM(quantity_used),0) FROM batch_materials WHERE batch_id = :b");
             $matStmt->execute([':b' => $batchId]);
@@ -172,7 +179,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && !isset($_POST["cancel_id"]) && !iss
                 $ins->execute([':si' => $seedInvId, ':tr' => $trayId, ':pb' => $batchId, ':q' => $quantity, ':start' => $now, ':harv' => $harvestDate, ':op' => 'auth', ':notes' => $germNotes]);
                 $recId = (int)$db->lastInsertId();
                 $db->prepare("UPDATE trays SET status = 'GERMINATING' WHERE id = :id")->execute([':id' => $trayId]);
-                $db->prepare("UPDATE production_batches SET status = 'GERMINATING' WHERE id = :id")->execute([':id' => $batchId]);
+                // R13: batch blijft ACTIEF — status-UPDATE naar GERMINATING bestaat niet meer
                 $regTime = round(microtime(true) - $startTime, 2);
                 auditLog($db, 'B02_GERMINATION_STARTED', 'germination_records', $recId, 'CREATE', "Kiemactie: tray {$tray['tray_code']} voor batch {$batch['batch_code']} ({$seed['variety']}, {$quantity}g). Oogst {$harvestDate}." . (!empty($gateResult["conventional"]) ? " CONVENTIONEEL ZAAD: {$gateResult['reason']}" : "") . " Registratietijd {$regTime}s.", null, ['tray_code' => $tray['tray_code'], 'batch_code' => $batch['batch_code'], 'variety' => $seed['variety'], 'quantity_seeds' => $quantity, 'organic_status' => $seed['organic_status'], 'conventional' => !empty($gateResult["conventional"]), 'expected_harvest_date' => $harvestDate, 'registration_time_seconds' => $regTime, 'operator' => $operator], 'production_batch', $batchId);
                 $db->commit();
@@ -191,7 +198,7 @@ $germStmt = $db->prepare("SELECT gr.id, gr.status, gr.quantity_seeds, gr.start_d
                                  sl.blackout_days AS lot_days, sl.blackout_light_hours AS lot_light,
                                  cp.blackout_days AS standaard_days, cp.blackout_light_hours AS standaard_light,
                                  t.tray_code, pb.batch_code, pb.crop_type, pb.track_color,
-                                 pb.id AS production_batch_id, pb.status AS batch_status
+                                 pb.id AS production_batch_id, pb.status AS batch_status, pb.current_phase
                           FROM germination_records gr
                           LEFT JOIN trays t ON t.id = gr.tray_id
                           LEFT JOIN production_batches pb ON pb.id = gr.production_batch_id
@@ -233,7 +240,7 @@ foreach ($activeGerminations as $i => $g) {
                 <select name="production_batch_id" required style="width:100%; padding:10px; border:1px solid #ddd; border-radius:4px;">
                     <option value=""><?php echo htmlspecialchars(__('b02_batch_placeholder')); ?></option>
                     <?php foreach($openBatches as $b): ?>
-                        <option value="<?php echo (int)$b['id']; ?>"><?php echo trackEmoji($b['track_color'] ?? null); ?><?php echo htmlspecialchars($b['batch_code']); ?> - <?php echo htmlspecialchars($b['crop_type']); ?> (<?php echo htmlspecialchars($b['rack_id']); ?>, <?php echo htmlspecialchars($b['status']); ?>)</option>
+                        <option value="<?php echo (int)$b['id']; ?>"><?php echo trackEmoji($b['track_color'] ?? null); ?><?php echo htmlspecialchars($b['batch_code']); ?> - <?php echo htmlspecialchars($b['crop_type']); ?> (<?php echo htmlspecialchars($b['loc_label'] ?? '—'); ?>, <?php echo htmlspecialchars($b['status']); ?>)</option>
                     <?php endforeach; ?>
                 </select>
                 <?php if(empty($openBatches)): ?><small style="color:red;"><?php echo htmlspecialchars(__('b02_no_batches')); ?></small><?php endif; ?>
@@ -281,13 +288,14 @@ foreach ($activeGerminations as $i => $g) {
                 <th style="padding:8px;"><?php echo htmlspecialchars(__('b02_th_started')); ?></th>
                 <th style="padding:8px;">Blackout</th>
                 <th style="padding:8px;"><?php echo htmlspecialchars(__('b02_th_action')); ?></th>
-                <th style="padding:8px;">Statusactie</th>
+                <th style="padding:8px;">Fase</th>
             </tr></thead>
             <tbody>
             <?php foreach ($activeGerminations as $g): ?>
                 <?php
                     $isOverride = ($g['blackout_days'] !== null);
                     $effectief  = $isOverride ? (int)$g['blackout_days'] : (int)($g['standaard_days'] ?? 0);
+                    $phase      = (int)($g['current_phase'] ?? 1);
                 ?>
                 <tr style="border-bottom:1px solid #eee;">
                     <td style="padding:8px;"><?php echo htmlspecialchars($g['tray_code'] ?? '-'); ?></td>
@@ -320,17 +328,10 @@ foreach ($activeGerminations as $i => $g) {
                         </form>
                     </td>
                     <td style="padding:8px;">
-                        <?php if(($g['batch_status'] ?? '') === 'GERMINATING'): ?>
-                        <form method="POST" style="display:inline;" onsubmit="return confirm('<?php echo htmlspecialchars(__('b02_advance_germinating')); ?>');">
+                        <?php if($phase >= 1 && $phase < 5): ?>
+                        <form method="POST" style="display:inline;" onsubmit="return confirm('Fase verhogen van <?= $phase ?> naar <?= $phase + 1 ?>?');">
                             <input type="hidden" name="advance_id" value="<?php echo (int)$g['production_batch_id']; ?>">
-                            <input type="hidden" name="advance_to" value="GROWING">
-                            <button type="submit" style="background:#1976d2;color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer;"><?php echo htmlspecialchars(__('b02_advance_germinating')); ?></button>
-                        </form>
-                        <?php elseif(($g['batch_status'] ?? '') === 'GROWING'): ?>
-                        <form method="POST" style="display:inline;" onsubmit="return confirm('<?php echo htmlspecialchars(__('b02_advance_ready')); ?>');">
-                            <input type="hidden" name="advance_id" value="<?php echo (int)$g['production_batch_id']; ?>">
-                            <input type="hidden" name="advance_to" value="READY_TO_HARVEST">
-                            <button type="submit" style="background:#f57c00;color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer;"><?php echo htmlspecialchars(__('b02_advance_ready')); ?></button>
+                            <button type="submit" style="background:#1976d2;color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer;">Fase <?= $phase ?> → <?= $phase + 1 ?></button>
                         </form>
                         <?php else: ?>
                         <span style="color:#999;">—</span>
