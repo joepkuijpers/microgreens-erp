@@ -38,9 +38,9 @@ $reports = [
 // --- 3. Sluit-scan door de runner zelf ---
 echo "=== Sluit-scan ===\n";
 $max = $pdo->query('SELECT MAX(version) FROM schema_migrations')->fetchColumn();
-echo "MAX(schema_migrations): $max (verwacht 077)\n";
+echo "MAX(schema_migrations): $max (verwacht 079)\n";
 $triggers = $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger'")->fetchColumn();
-echo "Triggers: $triggers (verwacht 40)\n";
+echo "Triggers: $triggers (verwacht 38)\n";
 $views = $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type='view'")->fetchColumn();
 echo "Views: $views (verwacht 1)\n\n";
 
