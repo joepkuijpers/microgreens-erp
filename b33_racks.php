@@ -57,7 +57,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($rname === false) {
             $flash = __('rack_err_missing'); $flashClass = 'flash-error';
         } else {
-            $used = $db->prepare("SELECT COUNT(*) FROM production_batches WHERE rack_id = :n");
+           $used = $db->prepare("SELECT COUNT(*) FROM tray_assignments ta
+    JOIN rack_locations rl ON rl.id = ta.rack_location_id
+    WHERE rl.rack_code = :n AND ta.status = 'occupied'");
             $used->execute([':n' => $rname]);
             if ((int)$used->fetchColumn() > 0) {
                 $flash = __('rack_err_in_use'); $flashClass = 'flash-error';
@@ -72,7 +74,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $racks = $db->query("SELECT r.id, r.name, r.capacity_trays, r.location,
-    (SELECT COUNT(*) FROM production_batches pb WHERE pb.rack_id = r.name) AS used_batches
+    (SELECT COUNT(*) FROM tray_assignments ta
+ JOIN rack_locations rl ON rl.id = ta.rack_location_id
+ WHERE rl.rack_code = r.name AND ta.status = 'occupied') AS used_batches
     FROM racks r ORDER BY r.name")->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <div style="padding:24px">
