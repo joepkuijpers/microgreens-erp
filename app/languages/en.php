@@ -1552,6 +1552,7 @@ return array (
 'b35_col_status' => 'Status',
 'b35_col_trace' => 'Trace',
     'grp_home' => 'Home',
+    'module_b33' => 'Racks / locations',
     'module_b35' => 'Recall',
     'module_b36' => 'HACCP retention',    
 'module_b37' => 'Brix measurements',

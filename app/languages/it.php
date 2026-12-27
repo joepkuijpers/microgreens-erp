@@ -1556,6 +1556,7 @@ return [
 'b35_col_status' => 'Stato',
 'b35_col_trace' => 'Traccia',
     'grp_home' => 'Home',
+    'module_b33' => 'Racks / posizioni',
     'module_b35' => 'Richiamo',
     'module_b36' => 'Conservazione HACCP',
 'module_b37' => 'Misurazioni Brix',

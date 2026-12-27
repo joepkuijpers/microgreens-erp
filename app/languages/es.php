@@ -1556,7 +1556,8 @@ return [
 'b35_col_status' => 'Estado',
 'b35_col_trace' => 'Rastrear',
     'grp_home' => 'Inicio',
-   	'module_b35' => 'Retirada',
+   	'module_b33' => 'Racks / ubicaciones',
+    'module_b35' => 'Retirada',
     'module_b36' => 'Retención HACCP',
 'module_b37' => 'Mediciones Brix',
 

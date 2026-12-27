@@ -1553,6 +1553,7 @@ return [
 'b35_col_status' => 'Status',
 'b35_col_trace' => 'Verfolgen',
     'grp_home' => 'Start',
+'module_b33' => 'Racks / Standorte',
 'module_b35' => 'Rückruf',
 'module_b36' => 'HACCP-Aufbewahrung',
 'module_b37' => 'Brix-Messungen',

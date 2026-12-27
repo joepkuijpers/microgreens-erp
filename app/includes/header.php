@@ -86,6 +86,7 @@ $modules = [
 ['id'=>'B31','file'=>'b31_archive.php','key'=>'module_b31'],
 ['id'=>'B34','file'=>'b34_all_modules.php','key'=>'module_b34'],
 ['id'=>'B35','file'=>'b35_recall.php','key'=>'module_b35'],
+['id'=>'B33','file'=>'b33_racks.php','key'=>'module_b33'],
 ['id'=>'B36','file'=>'b36_retention.php','key'=>'module_b36'],
 ['id'=>'B37','file'=>'brix_measurement_details.php','key'=>'module_b37'],
 ];
