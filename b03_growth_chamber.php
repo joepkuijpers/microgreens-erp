@@ -10,9 +10,14 @@ $flash = "";
 $flashType = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $rack_id     = trim($_POST["rack_id"] ?? "");
-    $temperature = $_POST["temperature"] ?? "";
-    $humidity    = $_POST["humidity"] ?? "";
+    $old = [
+        'rack_id'     => trim($_POST["rack_id"] ?? ""),
+        'temperature' => $_POST["temperature"] ?? "",
+        'humidity'    => $_POST["humidity"] ?? "",
+    ];
+    $rack_id     = $old['rack_id'];
+    $temperature = $old['temperature'];
+    $humidity    = $old['humidity'];
 
     // Sad path: verplichte velden
     if ($rack_id === "" || $temperature === "" || $humidity === "") {
@@ -31,6 +36,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $stmt->execute([$now, $temperature, $humidity, $rack_id]);
         $newId = (int)$db->lastInsertId();
 
+           $old = [];   // ← hier: formulier leegmaken na geslaagde opslag
         // Audit-event (bewijs, actor uit auth)
         $currentUser = auth_current_user();
         $actorId = $currentUser['id'] ?? null;
@@ -55,9 +61,17 @@ $racks = $db->query("SELECT name FROM racks ORDER BY name")->fetchAll(PDO::FETCH
 // Recentste metingen + afgeleide batch (locatie + tijdsvenster)
 $rows = $db->query("SELECT id, timestamp, temperature, humidity, rack_id FROM climate_data ORDER BY id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
 
-$batchStmt = $db->prepare("SELECT pb.batch_code FROM production_batches pb WHERE pb.rack_id = :r AND :ts BETWEEN pb.started_at AND COALESCE(pb.completed_at, datetime('now')) ORDER BY pb.started_at DESC LIMIT 1");
-$countStmt = $db->prepare("SELECT COUNT(*) FROM production_batches pb WHERE pb.rack_id = :r AND :ts BETWEEN pb.started_at AND COALESCE(pb.completed_at, datetime('now'))");
-
+$batchStmt = $db->prepare("SELECT pb.batch_code FROM production_batches pb
+    JOIN tray_assignments ta ON ta.batch_id = pb.id
+    JOIN rack_locations rl ON rl.id = ta.rack_location_id
+    WHERE rl.rack_code = :r AND ta.status = 'occupied'
+      AND :ts BETWEEN pb.started_at AND COALESCE(pb.completed_at, datetime('now'))
+    ORDER BY pb.started_at DESC LIMIT 1");
+$countStmt = $db->prepare("SELECT COUNT(*) FROM production_batches pb
+    JOIN tray_assignments ta ON ta.batch_id = pb.id
+    JOIN rack_locations rl ON rl.id = ta.rack_location_id
+    WHERE rl.rack_code = :r AND ta.status = 'occupied'
+      AND :ts BETWEEN pb.started_at AND COALESCE(pb.completed_at, datetime('now'))");
 
 ?>
 
@@ -74,13 +88,17 @@ $countStmt = $db->prepare("SELECT COUNT(*) FROM production_batches pb WHERE pb.r
       <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
         <div><label><?= __('b03_rack') ?></label><br>
           <select name="rack_id" required>
-            <?php foreach ($racks as $r): ?>
-              <option value="<?= htmlspecialchars($r['name']) ?>"><?= htmlspecialchars($r['name']) ?></option>
-            <?php endforeach; ?>
-          </select>
+  <?php foreach ($racks as $r): ?>
+    <option value="<?= htmlspecialchars($r['name']) ?>" <?= ($old['rack_id'] ?? '') === $r['name'] ? 'selected' : '' ?>>
+      <?= htmlspecialchars($r['name']) ?>
+    </option>
+  <?php endforeach; ?>
+</select>
         </div>
-        <div><label><?= __('b03_temp_label') ?></label><br><input type="number" step="0.1" name="temperature" required></div>
-        <div><label><?= __('b03_rh_label') ?></label><br><input type="number" step="0.1" name="humidity" required></div>
+        <div><label><?= __('b03_temp_label') ?></label><br><input type="number" step="0.1" name="temperature" required
+       value="<?= htmlspecialchars($old['temperature'] ?? '') ?>">
+        <div><label><?= __('b03_rh_label') ?></label><br><input type="number" step="0.1" name="humidity" required
+       value="<?= htmlspecialchars($old['humidity'] ?? '') ?>">
         <div><button type="submit" style="padding:9px 16px;background:#2e7d32;color:#fff;border:none;border-radius:4px;cursor:pointer;"><?= __('b03_save') ?></button></div>
       </div>
     </form>
