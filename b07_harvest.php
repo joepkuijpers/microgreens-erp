@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'harve
             $db->beginTransaction();
 
             // 1. Batch laden + statuscheck
-            $stmt = $db->prepare("SELECT id, batch_code, crop_type, status, rack_id, track_color FROM production_batches WHERE id = ?");
+            $stmt = $db->prepare("SELECT id, batch_code, crop_type, status, track_color FROM production_batches WHERE id = ?");
             $stmt->execute([$batch_id]);
             $batch = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$batch) { throw new Exception(__('b07_err_not_found')); }
@@ -140,8 +140,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'harve
 // --- ACTIEVE BATCHES ---
 $available_batches = [];
 try {
-    $stmt = $db->query("SELECT p.id, p.batch_code, p.crop_type, p.started_at, p.rack_id, p.track_color, r.name AS rack_name FROM production_batches p LEFT JOIN racks r ON r.id = p.rack_id WHERE p.status = 'ACTIEF' AND p.current_phase >= 5 ORDER BY p.started_at DESC");
-    $available_batches = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$stmt = $db->query("SELECT p.id, p.batch_code, p.crop_type, p.started_at, p.track_color,
+    (SELECT rl.rack_code || ' - S' || rl.shelf_number || 'P' || rl.tray_position
+     FROM tray_assignments ta JOIN rack_locations rl ON rl.id = ta.rack_location_id
+     WHERE ta.batch_id = p.id AND ta.status = 'occupied' LIMIT 1) AS rack_name
+    FROM production_batches p
+    WHERE p.status = 'ACTIEF' AND p.current_phase >= 5 ORDER BY p.started_at DESC");   
+$available_batches = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) { /* leeg */ }
 ?>
 
