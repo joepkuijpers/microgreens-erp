@@ -6,29 +6,35 @@ auth_require_role('B04', 'view');
 require_once __DIR__ . '/app/includes/header.php';
 $pageTitle = __('module_b04');
 $message = ""; $messageType = "";
+$old_tray = [];
 
 // --- ACTIES VERWERKEN ---
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $action = $_POST["action"] ?? "";
-    
+
     // ACTIE: NIEUWE TRAY TOEVOEGEN
     if ($action === "add_tray") {
-        $code = trim($_POST["tray_code"] ?? "");
+        $old_tray = [
+            'tray_code' => trim($_POST["tray_code"] ?? ""),
+            'rack_id'   => $_POST["rack_id"] ?? "",
+        ];
+        $code = $old_tray['tray_code'];
         $rack_id = filter_input(INPUT_POST, "rack_id", FILTER_VALIDATE_INT);
         $status = $_POST["status"] ?? "EMPTY";
-        
+
         if (!$code || !$rack_id) {
             $message = __('error_fill_fields'); $messageType = "error";
         } else {
             try {
                 $db->prepare("INSERT INTO trays (tray_code, rack_id, status) VALUES (?, ?, ?)")->execute([$code, $rack_id, $status]);
                 $message = __('tray_added') . " ($code)"; $messageType = "success";
+                $old_tray = [];
             } catch (Exception $e) {
                 $message = __('error_tray_exists') . ": " . $e->getMessage(); $messageType = "error";
             }
         }
     }
-    
+
     // ACTIE: TRAY STATUS WIJZIGEN
     if ($action === "edit_status") {
         $id = filter_input(INPUT_POST, "tray_id", FILTER_VALIDATE_INT);
@@ -38,22 +44,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $message = __('tray_updated'); $messageType = "success";
         } catch (Exception $e) { $message = $e->getMessage(); $messageType = "error"; }
     }
-    
+
     // ACTIE: TRAY VERWIJDEREN (VEILIG: alleen als GEEN productiegeschiedenis)
     if ($action === "delete_tray") {
         $id = filter_input(INPUT_POST, "tray_id", FILTER_VALIDATE_INT);
         try {
-            // Check of tray in gebruik is (kieming, productie, oogst)
             $check = $db->prepare("SELECT COUNT(*) FROM germination_records WHERE tray_id = ?");
             $check->execute([$id]);
             $used = (int)$check->fetchColumn();
-            
+
             if ($used > 0) {
-                // Veilig: deactiveren i.p.v. verwijderen
                 $db->prepare("UPDATE trays SET status = 'DECOMMISSIONED' WHERE id = ?")->execute([$id]);
                 $message = __('tray_decommissioned'); $messageType = "warning";
             } else {
-                // Veilig: hard verwijderen
                 $db->prepare("DELETE FROM trays WHERE id = ?")->execute([$id]);
                 $message = __('tray_deleted'); $messageType = "success";
             }
@@ -113,7 +116,6 @@ try {
                         <?php if($t['usage_count'] > 0): ?><span title="Historisch gebruikt - alleen deactiveren">🔒</span><?php endif; ?>
                     </td>
                     <td style="padding:10px; border-bottom:1px solid #eee; text-align:right;">
-                        <!-- Status wijzigen -->
                         <form method="POST" style="display:inline;">
                             <input type="hidden" name="action" value="edit_status">
                             <input type="hidden" name="tray_id" value="<?php echo $t['id']; ?>">
@@ -123,7 +125,6 @@ try {
                                 <?php endforeach; ?>
                             </select>
                         </form>
-                        <!-- Verwijderen / Deactiveren -->
                         <form method="POST" style="display:inline;" onsubmit="return confirm('<?php echo addslashes(__('confirm_delete')); ?>');">
                             <input type="hidden" name="action" value="delete_tray">
                             <input type="hidden" name="tray_id" value="<?php echo $t['id']; ?>">
@@ -145,14 +146,14 @@ try {
             <input type="hidden" name="action" value="add_tray">
             <div style="flex:1; min-width:180px;">
                 <label style="display:block; font-weight:bold; margin-bottom:5px;">Tray Code</label>
-                <input type="text" name="tray_code" required placeholder="TRAY-C01" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:4px;">
+                <input type="text" name="tray_code" required placeholder="TRAY-C01" value="<?php echo htmlspecialchars($old_tray['tray_code'] ?? '') ?>" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:4px;">
             </div>
             <div style="flex:1; min-width:180px;">
                 <label style="display:block; font-weight:bold; margin-bottom:5px;">Rack</label>
                 <select name="rack_id" required style="width:100%; padding:10px; border:1px solid #ddd; border-radius:4px;">
                     <option value="">-- Kies rack --</option>
                     <?php foreach($racks as $r): ?>
-                        <option value="<?php echo $r['id']; ?>"><?php echo htmlspecialchars($r['name']); ?></option>
+                        <option value="<?php echo $r['id']; ?>" <?php echo ($old_tray['rack_id'] ?? '') == $r['id'] ? 'selected' : ''; ?>><?php echo htmlspecialchars($r['name']); ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
