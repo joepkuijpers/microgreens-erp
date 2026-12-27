@@ -6,7 +6,6 @@ auth_require_role('B14', 'view');
 error_reporting(E_ALL);
 ini_set('display_errors', 1); // tijdelijk: R44-bewijs
 ini_set('log_errors', 1);
-session_start();
 
 $DB_PATH = __DIR__ . '/database/MicrogreensERP_Live.sqlite';
 $sdb = new SQLite3($DB_PATH);
@@ -19,16 +18,17 @@ $actor = $_SESSION['user_name'] ?? 'Joep';
 $lang = $_SESSION['lang'] ?? 'nl';
 if (isset($_GET['lang'])) { $_SESSION['lang'] = $_GET['lang']; $lang = $_GET['lang']; }
 $T = [
-    'nl'=>['t'=>'Water & Irrigatie (B14)','tab1'=>'Waterkwaliteit','tab2'=>'Irrigatie Log','ph'=>'pH','ec'=>'EC (mS)','temp'=>'°C','src'=>'Bron','save'=>'Opslaan','hist'=>'Geschiedenis','back'=>'Terug','zone'=>'Zone','dur'=>'Duur (min)','vol'=>'Volume (L)','ok'=>'Opgeslagen!','date'=>'Datum','time'=>'Tijd','op'=>'Uitvoerder','note'=>'Notities','rack'=>'Rack','batch'=>'Batch','none'=>'Geen','warn'=>'Buiten band','err'=>'Check'],
-    'en'=>['t'=>'Water & Irrigation (B14)','tab1'=>'Water Quality','tab2'=>'Irrigation Log','ph'=>'pH','ec'=>'EC (mS)','temp'=>'°C','src'=>'Source','save'=>'Save','hist'=>'History','back'=>'Back','zone'=>'Zone','dur'=>'Duration (min)','vol'=>'Volume (L)','ok'=>'Saved!','date'=>'Date','time'=>'Time','op'=>'Operator','note'=>'Notes','rack'=>'Rack','batch'=>'Batch','none'=>'None','warn'=>'Out of range','err'=>'Check'],
+    'nl'=>['t'=>'Water & Irrigatie (B14)','tab1'=>'Waterkwaliteit','tab2'=>'Irrigatie Log','ph'=>'pH','ec'=>'EC (mS)','temp'=>'°C','src'=>'Bron','save'=>'Opslaan','hist'=>'Geschiedenis','zone'=>'Zone','dur'=>'Duur (min)','vol'=>'Volume (L)','ok'=>'Opgeslagen!','date'=>'Datum','op'=>'Uitvoerder','note'=>'Notities','rack'=>'Rack','none'=>'Geen','warn'=>'Buiten band','err'=>'Check'],
+    'en'=>['t'=>'Water & Irrigation (B14)','tab1'=>'Water Quality','tab2'=>'Irrigation Log','ph'=>'pH','ec'=>'EC (mS)','temp'=>'°C','src'=>'Source','save'=>'Save','hist'=>'History','zone'=>'Zone','dur'=>'Duration (min)','vol'=>'Volume (L)','ok'=>'Saved!','date'=>'Date','op'=>'Operator','note'=>'Notes','rack'=>'Rack','none'=>'None','warn'=>'Out of range','err'=>'Check'],
 ];
 $t = $T[$lang];
 $msg = "";
 $activeTab = $_GET['tab'] ?? 'water';
 
+$old_water = []; $old_irr = [];
 $ph_min = 5.5; $ph_max = 6.5; $ec_max = 1.5;
 
-// Racklijst voor dropdowns (naam = waarde, consistent met production_batches.rack_id)
+// Racklijst voor dropdowns (naam = waarde, consistent met rack_locations.rack_code)
 $racks = [];
 $res = $sdb->query("SELECT name FROM racks ORDER BY name");
 while ($row = $res->fetchArray(SQLITE3_ASSOC)) { $racks[] = $row['name']; }
@@ -39,7 +39,9 @@ function derive_batch($sdb, $rack_id, $log_date, $log_time) {
     $ts = trim($log_date . ' ' . $log_time);
     $stmt = $sdb->prepare(
         "SELECT pb.batch_code FROM production_batches pb
-         WHERE pb.rack_id = :rack
+         JOIN tray_assignments ta ON ta.batch_id = pb.id
+         JOIN rack_locations rl ON rl.id = ta.rack_location_id
+         WHERE rl.rack_code = :rack AND ta.status = 'occupied'
            AND :ts BETWEEN pb.started_at AND COALESCE(pb.completed_at, datetime('now','localtime'))
          ORDER BY pb.started_at DESC LIMIT 2"
     );
@@ -51,31 +53,48 @@ function derive_batch($sdb, $rack_id, $log_date, $log_time) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($_POST['type'] === 'water') {
+        $old_water = [
+            'date'   => $_POST['date'] ?? '',
+            'rack'   => $_POST['rack'] ?? '',
+            'source' => $_POST['source'] ?? 'TAP',
+            'ph'     => $_POST['ph'] ?? '',
+            'ec'     => $_POST['ec'] ?? '',
+            'temp'   => $_POST['temp'] ?? '',
+            'notes'  => $_POST['notes'] ?? '',
+        ];
         $stmt = $sdb->prepare("INSERT INTO water_measurements
             (log_date,log_time,source_type,ph_value,ec_value,temperature,operator_name,notes,rack_id)
             VALUES (:d,time('now','localtime'),:s,:p,:e,:t,:o,:n,:r)");
-        $stmt->bindValue(':d', $_POST['date'], SQLITE3_TEXT);
-        $stmt->bindValue(':s', $_POST['source'], SQLITE3_TEXT);
-        $stmt->bindValue(':p', $_POST['ph'], SQLITE3_FLOAT);
-        $stmt->bindValue(':e', $_POST['ec'], SQLITE3_FLOAT);
-        $stmt->bindValue(':t', $_POST['temp'], SQLITE3_FLOAT);
+        $stmt->bindValue(':d', $old_water['date'], SQLITE3_TEXT);
+        $stmt->bindValue(':s', $old_water['source'], SQLITE3_TEXT);
+        $stmt->bindValue(':p', $old_water['ph'], SQLITE3_FLOAT);
+        $stmt->bindValue(':e', $old_water['ec'], SQLITE3_FLOAT);
+        $stmt->bindValue(':t', $old_water['temp'], SQLITE3_FLOAT);
         $stmt->bindValue(':o', $actor, SQLITE3_TEXT);
-        $stmt->bindValue(':n', $_POST['notes'], SQLITE3_TEXT);
-        $stmt->bindValue(':r', $_POST['rack'] ?? '', SQLITE3_TEXT);
-        if ($stmt->execute()) { $msg = "<div class='alert alert-success'>".$t['ok']."</div>"; }
+        $stmt->bindValue(':n', $old_water['notes'], SQLITE3_TEXT);
+        $stmt->bindValue(':r', $old_water['rack'], SQLITE3_TEXT);
+        if ($stmt->execute()) { $msg = "<div class='alert alert-success'>".$t['ok']."</div>"; $old_water = []; }
         else { $msg = "<div class='alert alert-danger'>Fout bij opslaan.</div>"; }
     } elseif ($_POST['type'] === 'irrigation') {
+        $old_irr = [
+            'date'     => $_POST['date'] ?? '',
+            'rack'     => $_POST['rack'] ?? '',
+            'zone'     => $_POST['zone'] ?? 'Zone A',
+            'duration' => $_POST['duration'] ?? '',
+            'volume'   => $_POST['volume'] ?? '',
+            'notes'    => $_POST['notes'] ?? '',
+        ];
         $stmt = $sdb->prepare("INSERT INTO irrigation_logs
             (log_date,log_time,zone_name,duration_min,volume_liters,operator_name,notes,rack_id)
             VALUES (:d,time('now','localtime'),:z,:dur,:v,:o,:n,:r)");
-        $stmt->bindValue(':d', $_POST['date'], SQLITE3_TEXT);
-        $stmt->bindValue(':z', $_POST['zone'], SQLITE3_TEXT);
-        $stmt->bindValue(':dur', $_POST['duration'], SQLITE3_INTEGER);
-        $stmt->bindValue(':v', $_POST['volume'], SQLITE3_FLOAT);
+        $stmt->bindValue(':d', $old_irr['date'], SQLITE3_TEXT);
+        $stmt->bindValue(':z', $old_irr['zone'], SQLITE3_TEXT);
+        $stmt->bindValue(':dur', $old_irr['duration'], SQLITE3_INTEGER);
+        $stmt->bindValue(':v', $old_irr['volume'], SQLITE3_FLOAT);
         $stmt->bindValue(':o', $actor, SQLITE3_TEXT);
-        $stmt->bindValue(':n', $_POST['notes'], SQLITE3_TEXT);
-        $stmt->bindValue(':r', $_POST['rack'] ?? '', SQLITE3_TEXT);
-        if ($stmt->execute()) { $msg = "<div class='alert alert-success'>".$t['ok']."</div>"; }
+        $stmt->bindValue(':n', $old_irr['notes'], SQLITE3_TEXT);
+        $stmt->bindValue(':r', $old_irr['rack'], SQLITE3_TEXT);
+        if ($stmt->execute()) { $msg = "<div class='alert alert-success'>".$t['ok']."</div>"; $old_irr = []; }
         else { $msg = "<div class='alert alert-danger'>Fout bij opslaan.</div>"; }
     }
 }
@@ -101,7 +120,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2>💧 <?=$t['t']?></h2>
-        
     </div>
 
     <?=$msg?>
@@ -119,36 +137,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="row g-3">
                     <div class="col-md-3">
                         <label class="form-label"><?=$t['date']?></label>
-                        <input type="date" name="date" class="form-control" value="<?=date('Y-m-d')?>" required>
+                        <input type="date" name="date" class="form-control" value="<?=htmlspecialchars($old_water['date'] ?? date('Y-m-d'))?>" required>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label"><?=$t['rack']?></label>
                         <select name="rack" class="form-select">
                             <option value=""><?=$t['none']?></option>
                             <?php foreach ($racks as $rk): ?>
-                            <option value="<?=htmlspecialchars($rk)?>"><?=htmlspecialchars($rk)?></option>
+                            <option value="<?=htmlspecialchars($rk)?>" <?=($old_water['rack'] ?? '')===$rk?'selected':''?>><?=htmlspecialchars($rk)?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <div class="col-md-2">
                         <label class="form-label"><?=$t['src']?></label>
                         <select name="source" class="form-select">
-                            <option value="TAP">Kraanwater</option>
-                            <option value="RESERVOIR">Reservoir</option>
-                            <option value="RUNOFF">Afvoer</option>
+                            <option value="TAP" <?=($old_water['source'] ?? 'TAP')==='TAP'?'selected':''?>>Kraanwater</option>
+                            <option value="RESERVOIR" <?=($old_water['source'] ?? 'TAP')==='RESERVOIR'?'selected':''?>>Reservoir</option>
+                            <option value="RUNOFF" <?=($old_water['source'] ?? 'TAP')==='RUNOFF'?'selected':''?>>Afvoer</option>
                         </select>
                     </div>
                     <div class="col-md-2">
                         <label class="form-label"><?=$t['ph']?> <small class="text-muted">(<?=$ph_min?>-<?=$ph_max?>)</small></label>
-                        <input type="number" step="0.1" name="ph" class="form-control" placeholder="7.0">
+                        <input type="number" step="0.1" name="ph" class="form-control" placeholder="7.0" value="<?=htmlspecialchars($old_water['ph'] ?? '')?>">
                     </div>
                     <div class="col-md-2">
                         <label class="form-label"><?=$t['ec']?> <small class="text-muted">(max <?=$ec_max?>)</small></label>
-                        <input type="number" step="0.1" name="ec" class="form-control" placeholder="0.0">
+                        <input type="number" step="0.1" name="ec" class="form-control" placeholder="0.0" value="<?=htmlspecialchars($old_water['ec'] ?? '')?>">
                     </div>
                     <div class="col-md-2">
                         <label class="form-label"><?=$t['temp']?></label>
-                        <input type="number" step="0.1" name="temp" class="form-control" placeholder="20">
+                        <input type="number" step="0.1" name="temp" class="form-control" placeholder="20" value="<?=htmlspecialchars($old_water['temp'] ?? '')?>">
                     </div>
                     <div class="col-md-12">
                         <label class="form-label"><?=$t['op']?></label>
@@ -156,7 +174,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     <div class="col-md-12">
                         <label class="form-label"><?=$t['note']?></label>
-                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                        <textarea name="notes" class="form-control" rows="2"><?=htmlspecialchars($old_water['notes'] ?? '')?></textarea>
                     </div>
                     <div class="col-12">
                         <button type="submit" class="btn btn-primary"><?=$t['save']?></button>
@@ -210,14 +228,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="row g-3">
                     <div class="col-md-3">
                         <label class="form-label"><?=$t['date']?></label>
-                        <input type="date" name="date" class="form-control" value="<?=date('Y-m-d')?>" required>
+                        <input type="date" name="date" class="form-control" value="<?=htmlspecialchars($old_irr['date'] ?? date('Y-m-d'))?>" required>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label"><?=$t['zone']?></label>
                         <select name="zone" class="form-select">
-                            <option value="Zone A">Zone A</option>
-                            <option value="Zone B">Zone B</option>
-                            <option value="Room 1">Room 1</option>
+                            <option value="Zone A" <?=($old_irr['zone'] ?? 'Zone A')==='Zone A'?'selected':''?>>Zone A</option>
+                            <option value="Zone B" <?=($old_irr['zone'] ?? 'Zone A')==='Zone B'?'selected':''?>>Zone B</option>
+                            <option value="Room 1" <?=($old_irr['zone'] ?? 'Zone A')==='Room 1'?'selected':''?>>Room 1</option>
                         </select>
                     </div>
                     <div class="col-md-3">
@@ -225,17 +243,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <select name="rack" class="form-select">
                             <option value=""><?=$t['none']?></option>
                             <?php foreach ($racks as $rk): ?>
-                            <option value="<?=htmlspecialchars($rk)?>"><?=htmlspecialchars($rk)?></option>
+                            <option value="<?=htmlspecialchars($rk)?>" <?=($old_irr['rack'] ?? '')===$rk?'selected':''?>><?=htmlspecialchars($rk)?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <div class="col-md-2">
                         <label class="form-label"><?=$t['dur']?></label>
-                        <input type="number" name="duration" class="form-control" placeholder="5">
+                        <input type="number" name="duration" class="form-control" placeholder="5" value="<?=htmlspecialchars($old_irr['duration'] ?? '')?>">
                     </div>
                     <div class="col-md-2">
                         <label class="form-label"><?=$t['vol']?></label>
-                        <input type="number" step="0.1" name="volume" class="form-control" placeholder="10.5">
+                        <input type="number" step="0.1" name="volume" class="form-control" placeholder="10.5" value="<?=htmlspecialchars($old_irr['volume'] ?? '')?>">
                     </div>
                     <div class="col-md-12">
                         <label class="form-label"><?=$t['op']?></label>
@@ -243,7 +261,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     <div class="col-md-12">
                         <label class="form-label"><?=$t['note']?></label>
-                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                        <textarea name="notes" class="form-control" rows="2"><?=htmlspecialchars($old_irr['notes'] ?? '')?></textarea>
                     </div>
                     <div class="col-12">
                         <button type="submit" class="btn btn-primary"><?=$t['save']?></button>
