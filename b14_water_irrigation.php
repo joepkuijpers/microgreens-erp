@@ -28,10 +28,10 @@ $activeTab = $_GET['tab'] ?? 'water';
 $old_water = []; $old_irr = [];
 $ph_min = 5.5; $ph_max = 6.5; $ec_max = 1.5;
 
-// Racklijst voor dropdowns (naam = waarde, consistent met rack_locations.rack_code)
+// Racklijst voor dropdowns (rack_code, consistent met derive_batch)
 $racks = [];
-$res = $sdb->query("SELECT name FROM racks ORDER BY name");
-while ($row = $res->fetchArray(SQLITE3_ASSOC)) { $racks[] = $row['name']; }
+$res = $sdb->query("SELECT DISTINCT rack_code FROM rack_locations ORDER BY rack_code");
+while ($row = $res->fetchArray(SQLITE3_ASSOC)) { $racks[] = $row['rack_code']; }
 
 // Batch-afleiding: rack + tijdstip -> production_batches (B03-brug)
 function derive_batch($sdb, $rack_id, $log_date, $log_time) {
@@ -45,8 +45,12 @@ function derive_batch($sdb, $rack_id, $log_date, $log_time) {
            AND :ts BETWEEN pb.started_at AND COALESCE(pb.completed_at, datetime('now','localtime'))
          ORDER BY pb.started_at DESC LIMIT 2"
     );
-    $stmt->execute([':rack' => $rack_id, ':ts' => $ts]);
-    $codes = $stmt->fetchAll(PDO::FETCH_COLUMN);
+   $stmt->bindValue(':rack', $rack_id, SQLITE3_TEXT);
+    $stmt->bindValue(':ts', $ts, SQLITE3_TEXT);
+    $stmt->execute();
+    $codes = [];
+    $result = $stmt->execute();
+    while ($row = $result->fetchArray(SQLITE3_ASSOC)) { $codes[] = $row['batch_code']; }
     if (empty($codes)) return ['code'=>'', 'multi'=>false];
     return ['code'=>$codes[0], 'multi'=>count($codes) > 1];
 }
