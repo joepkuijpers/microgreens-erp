@@ -22,13 +22,20 @@ $pageTitle = __('module_b10_iot_climate');
 
 $errors = [];
 $success_msg = '';
+$old_sensor = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     if ($_POST['action'] === 'log_sensor') {
-        $temp = floatval($_POST['temperature'] ?? 0);
-        $hum = floatval($_POST['humidity'] ?? 0);
-        $loc = $_POST['location_id'] ?? 'UNKNOWN';
-        $batch_id = intval($_POST['batch_id'] ?? 0);
+        $old_sensor = [
+            'location_id' => $_POST['location_id'] ?? '',
+            'batch_id'    => $_POST['batch_id'] ?? '',
+            'temperature' => $_POST['temperature'] ?? '',
+            'humidity'    => $_POST['humidity'] ?? '',
+        ];
+        $temp = floatval($old_sensor['temperature']);
+        $hum = floatval($old_sensor['humidity']);
+        $loc = $old_sensor['location_id'] ?: 'UNKNOWN';
+        $batch_id = intval($old_sensor['batch_id']);
         
         // Sad Path: Fault Detection
         $status = 'OK';
@@ -44,6 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             ");
             $stmt->execute([$temp, $hum, $loc, $batch_id, $status]);
             $success_msg = "Data gelogd. Status: $status";
+            $old_sensor = [];
         } catch (Exception $e) {
             // Als het nog steeds faalt op created_at, probeer dan zonder die kolom expliciet te noemen
             if (strpos($e->getMessage(), 'created_at') !== false) {
@@ -54,6 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     ");
                     $stmt->execute([$temp, $hum, $loc, $batch_id, $status]);
                     $success_msg = "Data gelogd (Compatibiliteitsmodus). Status: $status";
+                    $old_sensor = [];
                 } catch (Exception $e2) {
                     $errors[] = "Log fout: " . $e2->getMessage();
                 }
@@ -116,22 +125,24 @@ $locations = ['RACK-A', 'RACK-B', 'RACK-C', 'KAS-1'];
                 <div class="form-group">
                     <label>Locatie / Rack:</label>
                     <select name="location_id">
-                        <?php foreach ($locations as $loc): ?><option value="<?= $loc ?>"><?= $loc ?></option><?php endforeach; ?>
+                        <?php foreach ($locations as $loc): ?>
+                            <option value="<?= $loc ?>" <?= ($old_sensor['location_id'] ?? '') === $loc ? 'selected' : '' ?>><?= $loc ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="form-group">
                     <label>Batch ID (Optioneel):</label>
-                    <input type="number" name="batch_id" placeholder="Bijv. 1">
+                    <input type="number" name="batch_id" placeholder="Bijv. 1" value="<?= htmlspecialchars($old_sensor['batch_id'] ?? '') ?>">
                 </div>
             </div>
             <div class="form-row">
                 <div class="form-group">
                     <label>Temperatuur (°C):</label>
-                    <input type="number" step="0.1" name="temperature" value="22.5" required>
+                    <input type="number" step="0.1" name="temperature" required value="<?= htmlspecialchars($old_sensor['temperature'] ?? '22.5') ?>">
                 </div>
                 <div class="form-group">
                     <label>Luchtvochtigheid (%):</label>
-                    <input type="number" step="0.1" name="humidity" value="60.0" required>
+                    <input type="number" step="0.1" name="humidity" required value="<?= htmlspecialchars($old_sensor['humidity'] ?? '60.0') ?>">
                 </div>
             </div>
             <button type="submit" class="sim">📡 Verstuur Meting</button>
