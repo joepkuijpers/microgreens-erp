@@ -9,6 +9,8 @@ require_once __DIR__ . '/app/includes/organic_gate.php';
 require_once __DIR__ . '/app/includes/auth.php';
 
 $t0 = microtime(true);
+$old_lux  = [];
+$old_cfg  = [];
 $errors = [];
 $success_msg = '';
 $is_fault = false;
@@ -26,10 +28,16 @@ try {
 
 // --- POST: CONFIG BEWERKEN ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'save_config') {
-    $ppfd_min = $_POST['target_ppfd_min'] ?? '';
-    $ppfd_max = $_POST['target_ppfd_max'] ?? '';
-    $factor = $_POST['spectrum_factor'] ?? '';
-    $gpio = $_POST['gpio_pin'] ?? '';
+    $old_cfg = [
+        'target_ppfd_min' => $_POST['target_ppfd_min'] ?? '',
+        'target_ppfd_max' => $_POST['target_ppfd_max'] ?? '',
+        'spectrum_factor' => $_POST['spectrum_factor'] ?? '',
+        'gpio_pin'        => $_POST['gpio_pin'] ?? '',
+    ];
+    $ppfd_min = $old_cfg['target_ppfd_min'];
+    $ppfd_max = $old_cfg['target_ppfd_max'];
+    $factor   = $old_cfg['spectrum_factor'];
+    $gpio     = $old_cfg['gpio_pin'];
 
     if ($ppfd_min === '' || !is_numeric($ppfd_min)) $errors[] = __('b04_err_ppfd_min');
     if ($ppfd_max === '' || !is_numeric($ppfd_max)) $errors[] = __('b04_err_ppfd_max');
@@ -51,7 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             auditLog($db, 'B04_CONFIG_UPDATE', 'lighting_configs', intval($config['id']), 'UPDATE',
                 __('b04_audit_config'), null,
                 ['target_ppfd_min' => floatval($ppfd_min), 'target_ppfd_max' => floatval($ppfd_max), 'spectrum_factor' => floatval($factor), 'gpio_pin' => intval($gpio), 'operator' => $operator]);
-            $success_msg = __('b04_success_config');
+            $old_cfg = [];
+            $config = array_merge($config, ['target_ppfd_min' => floatval($ppfd_min), 'target_ppfd_max' => floatval($ppfd_max), 'spectrum_factor' => floatval($factor), 'gpio_pin' => intval($gpio)]);
         } catch (Exception $e) {
             if ($db->inTransaction()) $db->rollBack();
             $errors[] = __('b04_err_save') . ': ' . $e->getMessage();
@@ -61,8 +70,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
 // --- POST: HANDMATIGE LICHTMETING ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'log_lux') {
-    $rack_id = trim($_POST['rack_id'] ?? '');
-    $lux = $_POST['lux'] ?? '';
+    $old_lux = ['rack_id' => trim($_POST['rack_id'] ?? ''), 'lux' => $_POST['lux'] ?? ''];
+    $rack_id = $old_lux['rack_id'];
+    $lux     = $old_lux['lux'];
 
     if ($rack_id === '') $errors[] = __('b04_err_no_rack');
     if ($lux === '' || !is_numeric($lux)) $errors[] = __('b04_err_no_lux');
@@ -119,6 +129,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 auditLog($db, 'B04_ALERT_CREATED', 'system_alerts', intval($db->lastInsertId()), 'INSERT',
                     __('b04_audit_alert'), null, ['rack_id' => $rack_id, 'status' => $status, 'operator' => $operator]);
             }
+
+            $old_lux = [];
 
             if ($is_fault) {
                 $success_msg = __('b04_alert_fault') . ': ' . $status . ' (PPFD ' . round($ppfd, 1) . ', ' . $reg_ms . ' ms)';
@@ -188,13 +200,16 @@ try {
                 <select name="rack_id" required>
                     <option value=""><?= __('b04_choose_rack') ?></option>
                     <?php foreach ($racks as $r): ?>
-                        <option value="<?= htmlspecialchars($r['name']) ?>"><?= htmlspecialchars($r['name']) ?></option>
+                        <option value="<?= htmlspecialchars($r['name']) ?>" <?= ($old_lux['rack_id'] ?? '') === $r['name'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($r['name']) ?>
+                        </option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div class="form-group">
                 <label><?= __('b04_label_lux') ?></label>
-                <input type="number" step="1" name="lux" placeholder="5000" required>
+                <input type="number" step="1" name="lux" placeholder="5000" required
+                       value="<?= htmlspecialchars($old_lux['lux'] ?? '') ?>">
             </div>
         </div>
         <button type="submit"><?= __('b04_btn_measure') ?></button>
@@ -209,19 +224,19 @@ try {
         <div class="form-row">
             <div class="form-group">
                 <label><?= __('b04_label_ppfd_min') ?></label>
-                <input type="number" step="1" name="target_ppfd_min" value="<?= htmlspecialchars($config['target_ppfd_min']) ?>" required>
+                <input type="number" step="1" name="target_ppfd_min" value="<?= htmlspecialchars($old_cfg['target_ppfd_min'] ?? $config['target_ppfd_min']) ?>" required>
             </div>
             <div class="form-group">
                 <label><?= __('b04_label_ppfd_max') ?></label>
-                <input type="number" step="1" name="target_ppfd_max" value="<?= htmlspecialchars($config['target_ppfd_max']) ?>" required>
+                <input type="number" step="1" name="target_ppfd_max" value="<?= htmlspecialchars($old_cfg['target_ppfd_max'] ?? $config['target_ppfd_max']) ?>" required>
             </div>
             <div class="form-group">
                 <label><?= __('b04_label_factor') ?></label>
-                <input type="number" step="0.1" name="spectrum_factor" value="<?= htmlspecialchars($config['spectrum_factor']) ?>" required>
+                <input type="number" step="0.1" name="spectrum_factor" value="<?= htmlspecialchars($old_cfg['spectrum_factor'] ?? $config['spectrum_factor']) ?>" required>
             </div>
             <div class="form-group">
                 <label><?= __('b04_label_gpio') ?></label>
-                <input type="number" step="1" name="gpio_pin" value="<?= htmlspecialchars($config['gpio_pin']) ?>">
+                <input type="number" step="1" name="gpio_pin" value="<?= htmlspecialchars($old_cfg['gpio_pin'] ?? $config['gpio_pin']) ?>">
             </div>
         </div>
         <button type="submit"><?= __('b04_btn_save_config') ?></button>
