@@ -37,12 +37,12 @@ $pageTitle = __('module_dashboard_full');
 $wd_alerts = [];
 $wd_status = 'ok';
 
-// 1. Inventory — kolom is item_name (niet name)
-$res = $sdb->query("SELECT item_name, quantity, unit FROM inventory WHERE quantity < 10 AND is_active = 1");
+// 1. Voorraad — lage zaadvoorraad (< 100 g beschikbaar per zaadpartij)
+$res = $sdb->query("SELECT variety, current_stock_grams FROM seed_lots WHERE current_stock_grams < 100");
 if ($res) {
     while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
-        $prefix = ($lang === 'nl') ? "! Lage voorraad: " : "! Low stock: ";
-        $wd_alerts[] = $prefix . $row['item_name'] . " (" . $row['quantity'] . " " . $row['unit'] . ")";
+        $prefix = ($lang === 'nl') ? "! Lage zaadvoorraad: " : "! Low seed stock: ";
+        $wd_alerts[] = $prefix . $row['variety'] . " (" . round($row['current_stock_grams']) . " g)";
     }
 }
 
