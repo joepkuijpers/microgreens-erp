@@ -12,13 +12,20 @@ $t0 = microtime(true);
 $errors = [];
 $success_msg = '';
 $is_fault = false;
+$old_sensor = [];
 
 // --- POST: Handmatige meting ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'log_reading') {
-    $rack_id = trim($_POST['rack_id'] ?? '');
-    $temp = $_POST['temperature'] ?? '';
-    $hum = $_POST['humidity'] ?? '';
-    $light = $_POST['light_lux'] ?? '';
+    $old_sensor = [
+        'rack_id'     => trim($_POST['rack_id'] ?? ''),
+        'temperature' => $_POST['temperature'] ?? '',
+        'humidity'    => $_POST['humidity'] ?? '',
+        'light_lux'   => $_POST['light_lux'] ?? '',
+    ];
+    $rack_id = $old_sensor['rack_id'];
+    $temp = $old_sensor['temperature'];
+    $hum = $old_sensor['humidity'];
+    $light = $old_sensor['light_lux'];
 
     // Validatie
     if ($rack_id === '') {
@@ -87,6 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     __('b10_audit_alert'), null, ['rack_id' => $rack_id, 'status' => $status, 'operator' => $operator]);
             }
 
+            $old_sensor = [];
+
             // 5. Melding (oranje bij fault, groen bij OK)
             if ($is_fault) {
                 $success_msg = __('b10_alert_fault') . ': ' . $status . ' (' . $reg_ms . ' ms)';
@@ -152,21 +161,26 @@ try {
                 <select name="rack_id" required>
                     <option value=""><?= __('b10_choose_rack') ?></option>
                     <?php foreach ($racks as $r): ?>
-                        <option value="<?= htmlspecialchars($r['name']) ?>"><?= htmlspecialchars($r['name']) ?></option>
+                        <option value="<?= htmlspecialchars($r['name']) ?>" <?= ($old_sensor['rack_id'] ?? '') === $r['name'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($r['name']) ?>
+                        </option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div class="form-group">
                 <label><?= __('b10_label_temp') ?></label>
-                <input type="number" step="0.1" name="temperature" placeholder="22.5" required>
+                <input type="number" step="0.1" name="temperature" placeholder="22.5" required
+                       value="<?= htmlspecialchars($old_sensor['temperature'] ?? '') ?>">
             </div>
             <div class="form-group">
                 <label><?= __('b10_label_hum') ?></label>
-                <input type="number" step="0.1" name="humidity" placeholder="65.0" required>
+                <input type="number" step="0.1" name="humidity" placeholder="65.0" required
+                       value="<?= htmlspecialchars($old_sensor['humidity'] ?? '') ?>">
             </div>
             <div class="form-group">
                 <label><?= __('b10_label_light') ?></label>
-                <input type="number" name="light_lux" placeholder="0">
+                <input type="number" name="light_lux" placeholder="0"
+                       value="<?= htmlspecialchars($old_sensor['light_lux'] ?? '') ?>">
             </div>
         </div>
         <button type="submit"><?= __('b10_btn_save') ?></button>
