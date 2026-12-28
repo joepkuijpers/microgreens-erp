@@ -86,6 +86,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             auditLog($db, 'B26_USER_ACTIVE', 'erp_users', $uid, 'UPDATE', $new ? 'Gebruiker geactiveerd' : 'Gebruiker gedeactiveerd', null, ['is_active' => $new, 'operator' => $operator, 'reg_ms' => $reg_ms]);
             $flash = __('b26_active_saved'); $flashClass = 'flash-success';
         }
+    } elseif ($action === 'user_create') {
+        $nusername = strtolower(trim($_POST['n_username'] ?? ''));
+        $ndisplay  = trim($_POST['n_display'] ?? '');
+        $nrole     = $_POST['n_role'] ?? 'viewer';
+        $npass     = $_POST['n_pass'] ?? '';
+        $npass2    = $_POST['n_pass2'] ?? '';
+
+        if ($nusername === '' || !preg_match('/^[a-z0-9_.]{3,30}$/', $nusername)) { $errors[] = 'Gebruikersnaam: 3-30 tekens, alleen a-z 0-9 _ .'; }
+        if ($ndisplay === '') { $errors[] = 'Weergavenaam is verplicht.'; }
+        if (!in_array($nrole, ['admin','operator','viewer'], true)) { $errors[] = 'Ongeldige rol.'; }
+        if (strlen($npass) < 8) { $errors[] = 'Wachtwoord: minimaal 8 tekens.'; }
+        if ($npass !== $npass2) { $errors[] = 'Wachtwoorden zijn niet gelijk.'; }
+        if (empty($errors)) {
+            $dup = $db->prepare("SELECT COUNT(*) FROM erp_users WHERE username = ?");
+            $dup->execute([$nusername]);
+            if ((int)$dup->fetchColumn() > 0) { $errors[] = 'Gebruikersnaam bestaat al.'; }
+        }
+        if (empty($errors)) {
+            $hash = password_hash($npass, PASSWORD_DEFAULT);
+            $stmt = $db->prepare("INSERT INTO erp_users (username, display_name, password_hash, role, is_active, failed_login_attempts, created_at, updated_at)
+                                  VALUES (:u, :d, :p, :r, 1, 0, datetime('now'), datetime('now'))");
+            $stmt->bindValue(':u', $nusername, PDO::PARAM_STR);
+            $stmt->bindValue(':d', $ndisplay, PDO::PARAM_STR);
+            $stmt->bindValue(':p', $hash, PDO::PARAM_STR);
+            $stmt->bindValue(':r', $nrole, PDO::PARAM_STR);
+            $stmt->execute();
+            $nid = (int)$db->lastInsertId();
+            $reg_ms = (int)round((microtime(true) - $t0) * 1000);
+            auditLog($db, 'B26_USER_CREATE', 'erp_users', $nid, 'CREATE', 'Gebruiker aangemaakt: ' . $nusername, null, ['username' => $nusername, 'role' => $nrole, 'operator' => $operator, 'reg_ms' => $reg_ms]);
+            $flash = 'Gebruiker ' . $nusername . ' aangemaakt.'; $flashClass = 'flash-success';
+        } else { $flash = implode(' · ', $errors); $flashClass = 'flash-error'; }
+    } elseif ($action === 'user_delete') {
+        $uid = (int)($_POST['user_id'] ?? 0);
+        if ($uid === $me) {
+            $flash = __('b26_self_block'); $flashClass = 'flash-warning';
+        } else {
+            $linked = [];
+            try {
+                $st = $db->prepare("SELECT COUNT(*) FROM audit_events WHERE actor_user_id = :id");
+                $st->bindValue(':id', $uid, PDO::PARAM_INT); $st->execute();
+                if ((int)$st->fetchColumn() > 0) $linked[] = 'audit_events';
+            } catch (Exception $e) {}
+            try {
+                $st = $db->prepare("SELECT COUNT(*) FROM recall_events WHERE initiated_by = :id");
+                $st->bindValue(':id', $uid, PDO::PARAM_INT); $st->execute();
+                if ((int)$st->fetchColumn() > 0) $linked[] = 'recall_events';
+            } catch (Exception $e) {}
+
+            $st = $db->prepare("SELECT username, display_name FROM erp_users WHERE id = :id");
+            $st->bindValue(':id', $uid, PDO::PARAM_INT); $st->execute();
+            $row = $st->fetch(PDO::FETCH_ASSOC);
+
+            if (!$row) {
+                $flash = 'Gebruiker niet gevonden.'; $flashClass = 'flash-error';
+            } else {
+                $st = $db->prepare("SELECT COUNT(*) FROM labor_entries WHERE operator_name = :dn");
+                $st->bindValue(':dn', $row['display_name'], PDO::PARAM_STR); $st->execute();
+                if ((int)$st->fetchColumn() > 0) $linked[] = 'labor_entries (via weergavenaam)';
+
+                if ($linked) {
+                    $flash = 'Verwijderen geweigerd: gekoppeld aan ' . implode(', ', $linked) . '. Gebruik deactiveren i.p.v. verwijderen.';
+                    $flashClass = 'flash-error';
+                } else {
+                    $stmt = $db->prepare("DELETE FROM erp_users WHERE id = :id");
+                    $stmt->bindValue(':id', $uid, PDO::PARAM_INT);
+                    $stmt->execute();
+                    $reg_ms = (int)round((microtime(true) - $t0) * 1000);
+                    auditLog($db, 'B26_USER_DELETE', 'erp_users', $uid, 'DELETE', 'Gebruiker verwijderd: ' . $row['username'], null, ['username' => $row['username'], 'operator' => $operator, 'reg_ms' => $reg_ms]);
+                    $flash = 'Gebruiker ' . $row['username'] . ' verwijderd.'; $flashClass = 'flash-success';
+                }
+            }
+        }
     }
 }
 $cfg = $db->query("SELECT light_min, light_max, temp_min, temp_max, humidity_min, humidity_max, refresh_seconds, electricity_price_per_kwh FROM settings WHERE id=1")->fetch(PDO::FETCH_ASSOC) ?: [];
@@ -106,6 +178,21 @@ $card = 'background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18p
     </div>
     <?php if ($flash !== ''): ?><div class="<?php echo $flashClass; ?>"><?php echo htmlspecialchars($flash); ?></div><?php endif; ?>
 
+    <?php if (($u['role'] ?? '') === 'admin'): ?>
+    <div style="<?php echo $card; ?>">
+        <h2 style="margin:0 0 12px">Nieuwe gebruiker aanmaken</h2>
+        <form method="post" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+            <input type="hidden" name="action" value="user_create">
+            <div style="flex:1;min-width:160px"><label>Gebruikersnaam</label><input name="n_username" required style="<?php echo $inp; ?>"></div>
+            <div style="flex:2;min-width:200px"><label>Weergavenaam</label><input name="n_display" required style="<?php echo $inp; ?>"></div>
+            <div><label>Rol</label><select name="n_role" style="<?php echo $inp; ?>"><option value="viewer">viewer</option><option value="operator">operator</option><option value="admin">admin</option></select></div>
+            <div style="flex:1;min-width:160px"><label>Wachtwoord (min. 8)</label><input type="password" name="n_pass" required minlength="8" style="<?php echo $inp; ?>"></div>
+            <div style="flex:1;min-width:160px"><label>Wachtwoord herhalen</label><input type="password" name="n_pass2" required minlength="8" style="<?php echo $inp; ?>"></div>
+            <button type="submit" style="background:#0f766e;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:800;cursor:pointer">Aanmaken</button>
+        </form>
+    </div>
+    <?php endif; ?>
+
     <div style="<?php echo $card; ?>">
         <h2 style="margin:0 0 12px"><?php echo htmlspecialchars(__('b26_config')); ?></h2>
         <form method="post" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
@@ -118,7 +205,7 @@ $card = 'background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18p
             <div><label><?php echo htmlspecialchars(__('b26_hum_max')); ?></label><input type="number" step="0.1" name="humidity_max" value="<?php echo htmlspecialchars($cfg['humidity_max'] ?? 0); ?>" style="<?php echo $inp; ?>"></div>
             <div><label><?php echo htmlspecialchars(__('b26_refresh')); ?></label><input type="number" step="1" name="refresh_seconds" value="<?php echo (int)($cfg['refresh_seconds'] ?? 0); ?>" style="<?php echo $inp; ?>"></div>
             <div><label><?php echo htmlspecialchars(__('b26_kwh')); ?></label><input type="number" step="0.01" name="electricity_price_per_kwh" value="<?php echo htmlspecialchars($cfg['electricity_price_per_kwh'] ?? 0); ?>" style="<?php echo $inp; ?>"></div>
-            
+
             <button type="submit" style="background:#16a34a;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:800;cursor:pointer"><?php echo htmlspecialchars(__('b26_save')); ?></button>
         </form>
     </div>
@@ -155,6 +242,9 @@ $card = 'background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18p
                         <?php if ($isMe): ?><span style="color:#9ca3af;font-size:13px"><?php echo htmlspecialchars(__('b26_locked')); ?></span><?php else: ?>
                         <form method="post" style="display:inline"><input type="hidden" name="action" value="role"><input type="hidden" name="user_id" value="<?php echo (int)$usr['id']; ?>"><select name="role" style="padding:6px;border-radius:8px;border:1px solid #d1d5db"><option value="admin" <?php echo $usr['role']==='admin'?'selected':''; ?>><?php echo htmlspecialchars(__('admin')); ?></option><option value="operator" <?php echo $usr['role']==='operator'?'selected':''; ?>><?php echo htmlspecialchars(__('operator')); ?></option><option value="viewer" <?php echo $usr['role']==='viewer'?'selected':''; ?>><?php echo htmlspecialchars(__('viewer')); ?></option></select><button type="submit" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;margin-left:6px"><?php echo htmlspecialchars(__('b26_save')); ?></button></form>
                         <form method="post" style="display:inline"><input type="hidden" name="action" value="active"><input type="hidden" name="user_id" value="<?php echo (int)$usr['id']; ?>"><button type="submit" style="background:<?php echo $usr['is_active'] ? '#dc2626' : '#16a34a'; ?>;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;margin-left:6px"><?php echo $usr['is_active'] ? htmlspecialchars(__('b26_off')) : htmlspecialchars(__('b26_on')); ?></button></form>
+                        <?php if (($u['role'] ?? '') === 'admin'): ?>
+                        <form method="post" style="display:inline" onsubmit="return confirm('Account definitief verwijderen? Dit kan niet ongedaan worden.');"><input type="hidden" name="action" value="user_delete"><input type="hidden" name="user_id" value="<?php echo (int)$usr['id']; ?>"><button type="submit" style="background:#991b1b;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;margin-left:6px">🗑 Verwijderen</button></form>
+                        <?php endif; ?>
                         <?php endif; ?>
                     </td>
                 </tr>
